@@ -1,0 +1,52 @@
+{
+  "expo": {
+    "name": "asisDNI",
+    "slug": "asisDNI",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/asisDNI-logo.png",
+    "userInterfaceStyle": "light",
+    "scheme": "asisdni",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/asisDNI-logo.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/asisDNI-logo.png",
+        "backgroundColor": "#ffffff"
+      },
+      "edgeToEdgeEnabled": true,
+      "package": "com.manuelito18.asisDNI"
+    },
+    "web": {
+      "favicon": "./assets/asisDNI-logo.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "@react-native-community/datetimepicker",
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Permitir acceso a la galería para subir fotos.",
+          "cameraPermission": "Permitir acceso a la cámara para tomar fotos."
+        }
+      ],
+      "expo-splash-screen",
+      "expo-font"
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "6ce1c230-c790-4b59-a48d-4ae184325dd2"
+      }
+    }
+  }
+}
