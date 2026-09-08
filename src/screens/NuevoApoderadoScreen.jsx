@@ -2,18 +2,20 @@
 import {
   ScrollView,
   View,
+  Text,
   StyleSheet,
   Pressable,
   Alert,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Animated, { FadeInDown } from "../lib/motion";
-import { useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { PickerModal } from "../components/ui/PickerModal";
 import {
   getApoderadosDeAlumno,
+  getMemberFull,
   createGuardian,
   createStudentGuardian,
   buscarApoderadoDuplicado,
@@ -38,7 +40,8 @@ const PARENTESCOS = [
 const PARENTESCOS_DATA = PARENTESCOS.map((p) => ({ id: p, full_name: p }));
 
 export function NuevoApoderaScreen() {
-  const { studentId } = useLocalSearchParams();
+  const { studentId, studentName } = useLocalSearchParams();
+  const router = useRouter();
   const toast = useToast();
   const { colors, spacing } = useTheme();
   const { pickImage: openImagePicker, pickerSheet } = useImagePicker();
@@ -50,6 +53,21 @@ export function NuevoApoderaScreen() {
   const [relationship, setRelationship] = useState("Apoderado");
   const [imageUri, setImageUri] = useState(null);
   const [loading, setLoading] = useState(false);
+  // Nombre del alumno destino del vínculo (param o carga de respaldo).
+  const [nombreAlumno, setNombreAlumno] = useState(studentName || null);
+
+  useEffect(() => {
+    if (!studentId || studentName) return undefined;
+    let activo = true;
+    getMemberFull(studentId)
+      .then((m) => {
+        if (activo && m?.full_name) setNombreAlumno(m.full_name);
+      })
+      .catch(() => {});
+    return () => {
+      activo = false;
+    };
+  }, [studentId, studentName]);
 
   const pickImage = async () => {
     const uri = await openImagePicker({ allowsEditing: true, aspect: [1, 1] });
@@ -89,6 +107,9 @@ export function NuevoApoderaScreen() {
       setEmail("");
       setDireccion("");
       setImageUri(null);
+      // Con alumno destino confirmado, cerramos el flujo: el vínculo queda
+      // visible al volver al perfil del alumno (o al listado de miembros).
+      if (studentId) router.back();
     } catch (error) {
       toast.error(mensajeAmigable(error, "No se pudo registrar."));
     } finally {
@@ -200,6 +221,26 @@ export function NuevoApoderaScreen() {
           </View>
 
           {studentId ? (
+            <View style={styles.alumnoVinculo(colors)}>
+              <Icon name="person.2.fill" size={16} color={colors.primaryDark} />
+              <Text
+                maxFontSizeMultiplier={1.3}
+                style={{
+                  flex: 1,
+                  color: colors.textSecondary,
+                  fontSize: 13,
+                }}
+              >
+                Se vinculará a{" "}
+                <Text style={{ fontWeight: "700", color: colors.textPrimary }}>
+                  {nombreAlumno || "el alumno"}
+                </Text>{" "}
+                y quedará en su ficha de apoderados.
+              </Text>
+            </View>
+          ) : null}
+
+          {studentId ? (
             <PickerModal
               label="Parentesco con el alumno"
               data={PARENTESCOS_DATA}
@@ -232,6 +273,16 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     padding: 20,
+  }),
+  alumnoVinculo: (colors) => ({
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    backgroundColor: colors.primaryLight,
+    borderRadius: 14,
+    borderCurve: "continuous",
+    padding: 14,
+    marginBottom: 16,
   }),
   cameraFab: (colors) => ({
     position: "absolute",

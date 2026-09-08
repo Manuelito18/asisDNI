@@ -32,6 +32,7 @@ import { Icon } from "../components/ui/Icon";
 import { Avatar } from "../components/ui/Avatar";
 import { useToast } from "../components/ui/Toast";
 import { BottomSheet } from "../components/ui/BottomSheet";
+import { CenterDialog } from "../components/ui/CenterDialog";
 import { triggerHaptic, HAPTIC } from "../utils/haptics";
 
 export function NuevoAlumnoScreen({ member = null }) {
@@ -44,15 +45,13 @@ export function NuevoAlumnoScreen({ member = null }) {
     router.back();
   };
 
-  const apoderadoIr = () => {
-    router.replace("/nuevoApoderado");
-  };
-
   const [loading, setLoading] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [excepcionVisible, setExcepcionVisible] = useState(false);
   const [confirmarSinClase, setConfirmarSinClase] = useState(false);
   const [claseSheetOpen, setClaseSheetOpen] = useState(false);
+  // Alumno recién creado (modo nuevo): dispara el diálogo de apoderado.
+  const [alumnoCreado, setAlumnoCreado] = useState(null);
 
   // Inicializados desde `member` (modo edición); en modo nuevo arrancan vacíos.
   const [nombre, setNombre] = useState(member?.full_name || "");
@@ -190,6 +189,8 @@ export function NuevoAlumnoScreen({ member = null }) {
         is_active: true,
       };
 
+      let alumnoId = member?.id || null;
+
       if (member) {
         // --- MODO EDICIÓN ---
         if (tieneImagenNueva) {
@@ -214,6 +215,7 @@ export function NuevoAlumnoScreen({ member = null }) {
         // el bucket student-photos pide la ruta <student_id>/ y el RLS exige
         // que el maestro ya sea staff de la clase para poder subir.
         const newStudent = await createStudent(studentData);
+        alumnoId = newStudent.id;
 
         await createEnrollment({
           class_id: claseId,
@@ -228,7 +230,12 @@ export function NuevoAlumnoScreen({ member = null }) {
       }
 
       toast.success(member ? "Alumno actualizado." : "Alumno registrado.");
-      finalizar();
+      if (member) {
+        finalizar();
+      } else {
+        // Modo nuevo: ofrecer enlazar un apoderado antes de salir.
+        setAlumnoCreado({ id: alumnoId, nombre: studentData.full_name });
+      }
     } catch (error) {
       toast.error(mensajeAmigable(error, "No se pudo guardar el alumno."));
     } finally {
@@ -448,12 +455,6 @@ export function NuevoAlumnoScreen({ member = null }) {
             )}
 
           <Button
-            label="REGISTRAR APODERADO"
-            onPress={apoderadoIr}
-            variant="secondary"
-            fullWidth
-          />
-          <Button
             label={member ? "GUARDAR CAMBIOS" : "REGISTRAR ALUMNO"}
             onPress={handleRegister}
             loading={loading}
@@ -544,6 +545,31 @@ export function NuevoAlumnoScreen({ member = null }) {
           </View>
         </BottomSheet>
         {pickerSheet}
+
+        <CenterDialog
+          visible={Boolean(alumnoCreado)}
+          onClose={finalizar}
+          icon="checkmark.circle.fill"
+          iconColor="success"
+          title="Alumno registrado"
+          message={`¿Deseas registrar un apoderado para ${alumnoCreado?.nombre || "el alumno"}? También puedes hacerlo después desde su perfil.`}
+          actions={[
+            {
+              label: "REGISTRAR APODERADO",
+              leftIcon: "person.badge.plus",
+              onPress: () => {
+                router.replace({
+                  pathname: "/nuevoApoderado",
+                  params: {
+                    studentId: alumnoCreado.id,
+                    studentName: alumnoCreado.nombre,
+                  },
+                });
+              },
+            },
+            { label: "AHORA NO", variant: "ghost", onPress: finalizar },
+          ]}
+        />
 
         {showDatePicker && (
           <DateTimePicker

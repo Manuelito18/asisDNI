@@ -200,7 +200,7 @@ export function PerfilScreen() {
   const nuevoApoderado = () => {
     router.push({
       pathname: "/nuevoApoderado",
-      params: { studentId: id },
+      params: { studentId: id, studentName: member.full_name },
     });
   };
 
@@ -455,6 +455,10 @@ export function PerfilScreen() {
               label: "Alergias",
               value: member.allergies || "Sin alergias registradas",
             },
+            {
+              label: "Notas Adicionales",
+              value: member.notes || "Sin notas registradas",
+            },
           ].map((row) => (
             <View key={row.label} style={styles.dataRow}>
               <Text
@@ -601,7 +605,8 @@ export function PerfilScreen() {
           entering={FadeInDown.duration(300).delay(160)}
           style={[
             styles.card(colors),
-            { marginHorizontal: spacing.screen, marginBottom: 40 },
+            styles.cardMargin(spacing),
+            { marginBottom: 40 },
           ]}
         >
           <Text maxFontSizeMultiplier={1.3} style={styles.cardTitle(colors)}>

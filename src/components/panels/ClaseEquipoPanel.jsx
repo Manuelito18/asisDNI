@@ -13,8 +13,12 @@ import {
   addAyudanteAClase,
   removeAyudanteDeClase,
   actualizarPermisosStaff,
+  asignarTitularAClase,
 } from "../../../services/api/subaseQuerrys/classQueries";
-import { getAsistentesDisponibles } from "../../../services/api/subaseQuerrys/usersQueries";
+import {
+  getAsistentesDisponibles,
+  getMaestrosDisponibles,
+} from "../../../services/api/subaseQuerrys/usersQueries";
 import { PERMISOS_CLASE } from "./ClassForm";
 import { triggerHaptic, HAPTIC } from "../../utils/haptics";
 
@@ -25,10 +29,49 @@ export function ClaseEquipoPanel({ clase, editable, onActualizada }) {
   const [asistentes, setAsistentes] = useState([]);
   const [cargandoAsistentes, setCargandoAsistentes] = useState(false);
   const [guardandoPermiso, setGuardandoPermiso] = useState(null);
+  const [sheetMaestroVisible, setSheetMaestroVisible] = useState(false);
+  const [maestros, setMaestros] = useState([]);
+  const [cargandoMaestros, setCargandoMaestros] = useState(false);
 
   const staff = clase.staff || [];
   const idsEnStaff = new Set(staff.map((s) => s.user_id));
   const candidatos = asistentes.filter((a) => !idsEnStaff.has(a.id));
+
+  // El titular puede faltar (clase sin maestro) o estar inhabilitado
+  // (usuario desactivado). Solo en esos casos se ofrece asignar uno.
+  const titular = staff.find((s) => s.role_in_class === "titular");
+  const titularInhabilitado = Boolean(
+    titular && titular.profiles?.is_active === false,
+  );
+  const faltaTitular = !titular || titularInhabilitado;
+  const candidatosMaestro = maestros.filter((m) => !idsEnStaff.has(m.id));
+
+  const abrirSheetMaestro = async () => {
+    setSheetMaestroVisible(true);
+    if (maestros.length > 0) return;
+    try {
+      setCargandoMaestros(true);
+      setMaestros(await getMaestrosDisponibles());
+    } catch (error) {
+      toast.error(
+        mensajeAmigable(error, "No se pudieron cargar los maestros."),
+      );
+    } finally {
+      setCargandoMaestros(false);
+    }
+  };
+
+  const handleAsignarTitular = async (m) => {
+    triggerHaptic(HAPTIC.light);
+    try {
+      await asignarTitularAClase(clase.id, m.id);
+      toast.success(`${m.full_name} asignado como maestro titular.`);
+      setSheetMaestroVisible(false);
+      onActualizada();
+    } catch (error) {
+      toast.error(mensajeAmigable(error, "No se pudo asignar el maestro."));
+    }
+  };
 
   const abrirSheet = async () => {
     setSheetVisible(true);
@@ -97,6 +140,22 @@ export function ClaseEquipoPanel({ clase, editable, onActualizada }) {
 
   return (
     <View>
+      {editable && faltaTitular && (
+        <Button
+          label={
+            titularInhabilitado
+              ? "REASIGNAR MAESTRO TITULAR"
+              : "ASIGNAR MAESTRO TITULAR"
+          }
+          leftIcon="graduationcap.fill"
+          variant="primary"
+          size="sm"
+          fullWidth
+          onPress={abrirSheetMaestro}
+          style={{ marginBottom: spacing.md }}
+        />
+      )}
+
       {editable && (
         <Button
           label="AÑADIR AYUDANTE"
@@ -150,6 +209,15 @@ export function ClaseEquipoPanel({ clase, editable, onActualizada }) {
                   variant={s.role_in_class === "titular" ? "info" : "neutral"}
                   size="sm"
                 />
+                {s.role_in_class === "titular" &&
+                  s.profiles?.is_active === false && (
+                    <Badge
+                      label="Inhabilitado"
+                      variant="error"
+                      size="sm"
+                      style={{ marginLeft: 6 }}
+                    />
+                  )}
                 {editable && s.role_in_class === "asistente" && (
                   <IconButton
                     name="xmark.circle.fill"
@@ -260,6 +328,71 @@ export function ClaseEquipoPanel({ clase, editable, onActualizada }) {
                 {a.full_name}
               </Text>
               <Icon name="plus.circle.fill" size={19} color={colors.primary} />
+            </PressableItem>
+          ))
+        )}
+      </BottomSheet>
+
+      <BottomSheet
+        visible={sheetMaestroVisible}
+        onClose={() => setSheetMaestroVisible(false)}
+        title={
+          titularInhabilitado
+            ? "Reasignar maestro titular"
+            : "Asignar maestro titular"
+        }
+        heightFraction={0.55}
+      >
+        {cargandoMaestros ? (
+          <Text
+            maxFontSizeMultiplier={1.3}
+            style={{ color: colors.textSecondary, textAlign: "center" }}
+          >
+            Cargando maestros...
+          </Text>
+        ) : candidatosMaestro.length === 0 ? (
+          <Text
+            maxFontSizeMultiplier={1.3}
+            style={{
+              color: colors.textSecondary,
+              textAlign: "center",
+              paddingVertical: 20,
+            }}
+          >
+            No hay maestros activos disponibles. Créalos desde Nuevo Usuario.
+          </Text>
+        ) : (
+          candidatosMaestro.map((m) => (
+            <PressableItem
+              key={m.id}
+              onPress={() => handleAsignarTitular(m)}
+              contentStyle={styles.candidatoRow(colors)}
+              accessibilityLabel={`Asignar a ${m.full_name} como maestro titular`}
+            >
+              <View style={styles.candidatoIcon(colors)}>
+                <Icon
+                  name="graduationcap.fill"
+                  size={16}
+                  color={colors.primaryDark}
+                />
+              </View>
+              <Text
+                maxFontSizeMultiplier={1.2}
+                numberOfLines={1}
+                style={{
+                  flex: 1,
+                  fontWeight: "600",
+                  fontSize: 14.5,
+                  color: colors.textPrimary,
+                }}
+              >
+                {m.full_name}
+              </Text>
+              <Icon
+                name="checkmark.circle.fill"
+                size={19}
+                color={colors.primary}
+              />
             </PressableItem>
           ))
         )}

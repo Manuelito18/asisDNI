@@ -18,7 +18,7 @@ const CLASS_SELECT = `
     puede_registrar,
     puede_gestionar_matriculas,
     puede_gestionar_dinero,
-    profiles (id, full_name, photo_url)
+    profiles (id, full_name, photo_url, is_active)
   ),
   enrollments (id, status)
 `;
@@ -39,6 +39,7 @@ function formatClase(clase, sessions = []) {
     max_age: clase.max_age ?? null,
     main_teacher_id: titular?.user_id || null,
     main_teacher_name: titular?.profiles?.full_name || "Sin maestra asignada",
+    main_teacher_active: titular ? titular.profiles?.is_active !== false : false,
     staff,
     alumnosCount: activos.length,
     asistenciaHoy: sessions.length > 0,
@@ -394,6 +395,32 @@ export async function removeAyudanteDeClase(classId, userId) {
 
   if (error) throw error;
   invalidateCache("classes");
+}
+
+/**
+ * Asigna (o reasigna) el maestro titular de una clase. Solo admin/pastor
+ * (RLS class_staff_write). Quita primero cualquier titular previo —necesario
+ * por el índice único one_main_teacher_per_class cuando el anterior quedó
+ * inhabilitado— y luego inserta el nuevo con role_in_class 'titular'.
+ */
+export async function asignarTitularAClase(classId, userId) {
+  const { error: errorPrevio } = await supabase
+    .from("class_staff")
+    .delete()
+    .eq("class_id", classId)
+    .eq("role_in_class", "titular");
+
+  if (errorPrevio) throw errorPrevio;
+
+  const { data, error } = await supabase
+    .from("class_staff")
+    .insert({ class_id: classId, user_id: userId, role_in_class: "titular" })
+    .select()
+    .single();
+
+  if (error) throw error;
+  invalidateCache("classes");
+  return data;
 }
 
 /**
