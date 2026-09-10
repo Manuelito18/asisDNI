@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useState } from "react";
 import { Animated } from "react-native";
 
 function clampInterpolate(value, inputRange, outputRange) {
@@ -10,7 +10,7 @@ function clampInterpolate(value, inputRange, outputRange) {
 }
 
 export function useScrollParallax({ maxTranslate = 60 } = {}) {
-  const scrollY = useRef(new Animated.Value(0)).current;
+  const [scrollY] = useState(() => new Animated.Value(0));
 
   const onScroll = Animated.event(
     [{ nativeEvent: { contentOffset: { y: scrollY } } }],
@@ -38,7 +38,7 @@ export function useScrollParallax({ maxTranslate = 60 } = {}) {
 }
 
 export function useScrollFadeHeader({ range = 80 } = {}) {
-  const scrollY = useRef(new Animated.Value(0)).current;
+  const [scrollY] = useState(() => new Animated.Value(0));
 
   const onScroll = Animated.event(
     [{ nativeEvent: { contentOffset: { y: scrollY } } }],

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { View, Text, Pressable, Animated } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import { triggerHaptic, HAPTIC } from "../../utils/haptics";
@@ -17,7 +17,7 @@ export function SegmentedControl({
     0,
     options.findIndex((o) => o.value === value),
   );
-  const position = useRef(new Animated.Value(activeIndex)).current;
+  const [position] = useState(() => new Animated.Value(activeIndex));
 
   useEffect(() => {
     if (options.length < 2) return;

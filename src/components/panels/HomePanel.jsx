@@ -1,27 +1,14 @@
 import { View, Text, StyleSheet } from "react-native";
-import { useEffect, useState } from "react";
 import { useAuth } from "../../auth/AuthContext";
 import { useTheme } from "../../theme/ThemeProvider";
-import { getImageUrl } from "../../../services/supabase/storage";
+import { usePhotoUrl } from "../../hooks/usePhotoUrl";
 import { Avatar } from "../ui/Avatar";
 import { Badge } from "../ui/Badge";
 
 export function HomePanel() {
   const { profile } = useAuth();
   const { colors } = useTheme();
-  const [photoUrl, setPhotoUrl] = useState(null);
-
-  useEffect(() => {
-    let active = true;
-    setPhotoUrl(null);
-    if (!profile?.photo_url) return;
-    getImageUrl(profile.photo_url).then((u) => {
-      if (active) setPhotoUrl(u);
-    });
-    return () => {
-      active = false;
-    };
-  }, [profile?.photo_url]);
+  const photoUrl = usePhotoUrl(profile?.photo_url);
 
   return (
     <View style={styles.card(colors)}>

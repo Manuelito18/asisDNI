@@ -11,7 +11,13 @@ module.exports = defineConfig([
   prettierConfig,
 
   {
-    ignores: ["dist/*"],
+    ignores: [
+      ".agents/**",
+      "dist/**",
+      ".expo/**",
+      "node_modules/**",
+      "web-build/**",
+    ],
 
     plugins: {
       prettier: prettierPlugin,

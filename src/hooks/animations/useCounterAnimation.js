@@ -9,13 +9,11 @@ export function useCounterAnimation({
   disabled = false,
 }) {
   const reduceMotion = useReducedMotion();
+  const skip = disabled || reduceMotion;
   const [display, setDisplay] = useState(from);
 
   useEffect(() => {
-    if (disabled || reduceMotion) {
-      setDisplay(to);
-      return;
-    }
+    if (skip) return undefined;
     let raf = null;
     let start = null;
     const factor = Math.pow(10, decimals);
@@ -30,7 +28,8 @@ export function useCounterAnimation({
 
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [to, from, duration, decimals, disabled, reduceMotion]);
+  }, [to, from, duration, decimals, skip]);
 
-  return display;
+  // Sin animación (o con movimiento reducido) se muestra el destino directo.
+  return skip ? to : display;
 }

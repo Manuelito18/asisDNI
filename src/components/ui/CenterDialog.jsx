@@ -1,6 +1,6 @@
 // src/components/ui/CenterDialog.jsx — Diálogo modal centrado (alternativa a
 // Alert.alert) con la estética de la app: tarjeta, icono y acciones apiladas.
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -25,8 +25,8 @@ export function CenterDialog({
 }) {
   const { colors, radius } = useTheme();
 
-  const scale = useRef(new Animated.Value(0.92)).current;
-  const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const [scale] = useState(() => new Animated.Value(0.92));
+  const [backdropOpacity] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     if (!visible) return;

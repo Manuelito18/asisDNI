@@ -24,6 +24,8 @@ export function mensajeAmigable(err, fallback = "Ocurrió un error inesperado") 
     "la clase no existe": "La clase ya no existe o fue desactivada.",
     "no puedes desactivar tu propia cuenta":
       "No puedes desactivar tu propia cuenta.",
+    "está fuera del rango":
+      "La edad del alumno está fuera del rango del aula. Confirma la excepción para continuar.",
     "row-level security": "No tienes permiso para realizar esta acción.",
   };
 

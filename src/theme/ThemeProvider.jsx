@@ -68,8 +68,14 @@ const ThemeActionsContext = createContext(null);
 export function ThemeProvider({ children }) {
   const systemColorScheme = useColorScheme();
   const [theme, setThemeState] = useState(() => "system");
-  const [resolvedTheme, setResolvedTheme] = useState("light");
   const [mounted, setMounted] = useState(false);
+  // Tema resuelto derivado en render (antes se copiaba a un estado en un
+  // efecto, causando una cascada de renders).
+  const resolvedTheme = !mounted
+    ? "light"
+    : theme === "system"
+      ? systemColorScheme || "light"
+      : theme;
 
   useEffect(() => {
     let isMounted = true;
@@ -93,14 +99,16 @@ export function ThemeProvider({ children }) {
     };
   }, []);
 
+  // Sincronización con el DOM (web): única razón de ser del efecto.
   useEffect(() => {
     if (!mounted) return;
-    const resolved = theme === "system" ? systemColorScheme || "light" : theme;
-    setResolvedTheme(resolved);
     if (typeof document !== "undefined") {
-      document.documentElement.classList.toggle("dark", resolved === "dark");
+      document.documentElement.classList.toggle(
+        "dark",
+        resolvedTheme === "dark",
+      );
     }
-  }, [theme, systemColorScheme, mounted]);
+  }, [mounted, resolvedTheme]);
 
   const setTheme = useCallback(async (newTheme) => {
     if (!["light", "dark", "system"].includes(newTheme)) return;

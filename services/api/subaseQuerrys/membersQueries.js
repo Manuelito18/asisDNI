@@ -90,13 +90,15 @@ export async function getMemberFull(id) {
           id,
           status,
           excepcion_edad,
+          motivo_excepcion,
           classes (
             id,
             name,
             min_age,
             max_age
           )
-        )
+        ),
+        student_attendance (count)
       `,
       )
       .eq("id", id)
@@ -107,6 +109,9 @@ export async function getMemberFull(id) {
     const formattedMember = {
       ...data,
       class_name: data.enrollments?.[0]?.classes?.name || "Sin clase asignada",
+      // Conteo embebido: decide en la UI si el alumno es eliminable
+      // (el RPC eliminar_alumno lo re-valida en el servidor).
+      asistenciaCount: Number(data.student_attendance?.[0]?.count ?? 0),
     };
 
     return formattedMember;
@@ -154,6 +159,7 @@ export async function getMatriculadosClase(classId) {
       id,
       enrolled_at,
       excepcion_edad,
+      motivo_excepcion,
       student:student_id (
         id,
         full_name,
@@ -179,6 +185,7 @@ export async function getMatriculadosClase(classId) {
     .map((r) => ({
       enrollmentId: r.id,
       excepcionEdad: r.excepcion_edad,
+      motivoExcepcion: r.motivo_excepcion || null,
       ...r.student,
     }));
 }
@@ -375,6 +382,28 @@ export async function updateStudentPhoto(studentId, photoUrl) {
   if (error) throw error;
   invalidateCache("members");
   invalidateCache("home");
+}
+
+/**
+ * Elimina físicamente un alumno (RPC eliminar_alumno, solo admin).
+ * El servidor rechaza si el alumno tiene asistencias; las matrículas y los
+ * vínculos de apoderados caen en cascada (los apoderados se conservan).
+ * IMPORTANTE: borra también la foto — llámalo DESPUÉS de removeStudentPhotos
+ * (la RLS del bucket deja de ver los objetos cuando el alumno ya no existe).
+ */
+export async function deleteStudent(studentId) {
+  const { error } = await supabase.rpc("eliminar_alumno", {
+    p_student_id: studentId,
+  });
+
+  if (error) {
+    logger.error("Error eliminando alumno:", error);
+    throw error;
+  }
+  invalidateCache("members");
+  invalidateCache("home");
+  invalidateCache("classes");
+  invalidateCache("reportes");
 }
 
 export async function createEnrollment(enrollmentData) {

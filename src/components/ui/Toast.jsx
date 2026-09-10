@@ -130,7 +130,7 @@ function ToastViewport({ toasts, onDismiss }) {
 
 function ToastItem({ toast, colors, onDismiss }) {
   const config = TYPE_CONFIG[toast.type] || TYPE_CONFIG.info;
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     Animated.spring(progress, {

@@ -178,9 +178,17 @@ export async function sincronizarPendientes() {
 
   for (const op of pendientes) {
     try {
-      // Payload ilegible (imposible descifrar): no marcar error de negocio,
-      // solo salta para no bloquear el resto de la cola.
-      if (op.payload == null) continue;
+      // Payload ilegible (cifrado de formato anterior a AES-GCM o corrupto):
+      // marcarlo como error lo saca del contador de pendientes y queda
+      // visible en la UI para que el usuario vuelva a registrar la operación.
+      if (op.payload == null) {
+        await marcarError(
+          op.id,
+          "Payload ilegible o de formato antiguo: vuelve a registrar la operación.",
+        );
+        fallaron += 1;
+        continue;
+      }
       const { error } = await supabase.rpc(op.operacion, op.payload);
       if (error) throw error;
 

@@ -39,7 +39,9 @@ function formatClase(clase, sessions = []) {
     max_age: clase.max_age ?? null,
     main_teacher_id: titular?.user_id || null,
     main_teacher_name: titular?.profiles?.full_name || "Sin maestra asignada",
-    main_teacher_active: titular ? titular.profiles?.is_active !== false : false,
+    main_teacher_active: titular
+      ? titular.profiles?.is_active !== false
+      : false,
     staff,
     alumnosCount: activos.length,
     asistenciaHoy: sessions.length > 0,
@@ -464,15 +466,22 @@ export async function updateClass(classId, campos) {
  * fuera del rango de la clase destino, salvo que se marque excepcionEdad.
  * Se envía excepcion_edad siempre para que la validación refleje lo
  * confirmado en la UI (no herede una excepción anterior).
+ * motivoExcepcion (opcional) solo se guarda cuando hay excepción; si no la
+ * hay, se limpia cualquier motivo heredado.
  */
 export async function reassignStudent(
   enrollmentId,
   newClassId,
   excepcionEdad = false,
+  motivoExcepcion = null,
 ) {
   const { data, error } = await supabase
     .from("enrollments")
-    .update({ class_id: newClassId, excepcion_edad: Boolean(excepcionEdad) })
+    .update({
+      class_id: newClassId,
+      excepcion_edad: Boolean(excepcionEdad),
+      motivo_excepcion: excepcionEdad ? motivoExcepcion || null : null,
+    })
     .eq("id", enrollmentId)
     .select()
     .single();

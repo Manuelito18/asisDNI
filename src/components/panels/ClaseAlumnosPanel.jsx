@@ -7,6 +7,7 @@ import { useToast } from "../ui/Toast";
 import { Icon, IconButton } from "../ui/Icon";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
 import { BottomSheet } from "../ui/BottomSheet";
 import { EmptyState } from "../ui/EmptyState";
 import { SkeletonCard } from "../ui/Skeleton";
@@ -34,6 +35,9 @@ export function ClaseAlumnosPanel({ clase, puedeGestionar }) {
   const [clasesDestino, setClasesDestino] = useState([]);
   const [destinoId, setDestinoId] = useState(null);
   const [excepcionVisible, setExcepcionVisible] = useState(false);
+  // Motivo opcional de la excepción; se pre-carga con el de la matrícula
+  // actual porque la excepción viaja con el alumno al cambiar de aula.
+  const [motivoExcepcion, setMotivoExcepcion] = useState("");
 
   const cargarAlumnos = useCallback(async () => {
     try {
@@ -58,6 +62,7 @@ export function ClaseAlumnosPanel({ clase, puedeGestionar }) {
     triggerHaptic(HAPTIC.light);
     setAlumnoOrigen(alumno);
     setDestinoId(null);
+    setMotivoExcepcion(alumno.motivoExcepcion || "");
     try {
       const todas = await getClassesByPeriod(clase.period_id);
       setClasesDestino(todas.filter((c) => c.id !== clase.id));
@@ -75,13 +80,19 @@ export function ClaseAlumnosPanel({ clase, puedeGestionar }) {
     setExcepcionVisible(false);
     setAlumnoOrigen(null);
     setDestinoId(null);
+    setMotivoExcepcion("");
   };
 
   const ejecutarReasignacion = async (conExcepcion) => {
     if (!alumnoOrigen || !destinoId) return;
     setProcesando(true);
     try {
-      await reassignStudent(alumnoOrigen.enrollmentId, destinoId, conExcepcion);
+      await reassignStudent(
+        alumnoOrigen.enrollmentId,
+        destinoId,
+        conExcepcion,
+        conExcepcion ? motivoExcepcion.trim() || null : null,
+      );
       toast.success(
         `${alumnoOrigen.full_name} reasignado a ${destinoSeleccionado?.name}.`,
       );
@@ -344,14 +355,14 @@ export function ClaseAlumnosPanel({ clase, puedeGestionar }) {
         visible={excepcionVisible}
         onClose={cerrarSheets}
         title="Edad fuera del rango"
-        heightFraction={0.42}
+        heightFraction={0.55}
       >
         <Text
           maxFontSizeMultiplier={1.3}
           style={{
             color: colors.textSecondary,
             fontSize: 14,
-            marginBottom: spacing.xl,
+            marginBottom: spacing.lg,
           }}
         >
           {alumnoOrigen?.full_name} tiene {edadOrigen ?? "—"} años y el rango de{" "}
@@ -360,7 +371,14 @@ export function ClaseAlumnosPanel({ clase, puedeGestionar }) {
           {destinoSeleccionado?.max_age ?? "—"} años. ¿Deseas reasignarlo con
           excepción?
         </Text>
-        <View style={{ gap: 10 }}>
+        <Input
+          label="Motivo de la excepción (opcional)"
+          value={motivoExcepcion}
+          onChangeText={setMotivoExcepcion}
+          placeholder="Ej. discapacidad intelectual, indicación del pastorado..."
+          multiline
+        />
+        <View style={{ gap: 10, marginTop: spacing.lg }}>
           <Button
             label="REASIGNAR CON EXCEPCIÓN"
             onPress={() => ejecutarReasignacion(true)}

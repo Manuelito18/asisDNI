@@ -81,7 +81,7 @@ export async function getImageUrl(path) {
     const isNotFound =
       msg.includes("not found") ||
       msg.includes("objectnotfound") ||
-      error.statusCode === "404";
+      error.statusCode === 404;
     if (isNotFound) {
       logger.debug(`Foto no encontrada en storage: ${path}`);
     } else {
@@ -90,6 +90,44 @@ export async function getImageUrl(path) {
     return null;
   }
   return data?.signedUrl || null;
+}
+
+/**
+ * Elimina todas las fotos del bucket privado "student-photos" que viven en la
+ * carpeta <studentId>/. DEBE llamarse ANTES de eliminar al alumno en BD: la
+ * política RLS de lectura usa can_view_student(path_uuid) y dejaría de ver
+ * los objetos una vez borrada la fila del alumno.
+ * Best-effort: si la lista o el borrado fallan, solo quedan objetos huérfanos
+ * inofensivos (RLS restringe su lectura) y se loguea la incidencia.
+ * @param {string} studentId
+ */
+export async function removeStudentPhotos(studentId) {
+  if (!studentId) return;
+  try {
+    const { data: files, error: listError } = await supabase.storage
+      .from("student-photos")
+      .list(String(studentId), { limit: 100 });
+
+    if (listError) {
+      logger.warn("No se pudo listar fotos del alumno:", listError.message);
+      return;
+    }
+    if (!files || files.length === 0) return;
+
+    const paths = files.map((f) => `${studentId}/${f.name}`);
+    const { error: removeError } = await supabase.storage
+      .from("student-photos")
+      .remove(paths);
+
+    if (removeError) {
+      logger.warn(
+        "No se pudieron borrar fotos del alumno:",
+        removeError.message,
+      );
+    }
+  } catch (err) {
+    logger.warn("Error limpiando fotos del alumno:", err?.message);
+  }
 }
 
 //la verda esta wea la hizo el gpt, ni mas o menos le pero xd

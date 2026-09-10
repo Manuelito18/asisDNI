@@ -1,8 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Easing } from "react-native";
 
 export function useFadeInOut(visible, { duration = 180, scaleTo = 0.98 } = {}) {
-  const progress = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  // Valor inicial capturado solo en el montaje; las transiciones posteriores
+  // las anima el efecto con `visible`.
+  const [progress] = useState(() => new Animated.Value(visible ? 1 : 0));
 
   useEffect(() => {
     Animated.timing(progress, {

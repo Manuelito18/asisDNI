@@ -483,22 +483,20 @@ export function useRegistrarAsistencia({
     loadMembers();
   }, [clase.id, readOnly]);
 
-  const totalPresentes = useMemo(
-    () => Object.values(asistencias).filter((v) => v === "presente").length,
-    [asistencias],
-  );
-  const totalTardes = useMemo(
-    () => Object.values(asistencias).filter((v) => v === "tardanza").length,
-    [asistencias],
-  );
-  const totalAusentes = useMemo(
-    () => Object.values(asistencias).filter((v) => v === "ausente").length,
-    [asistencias],
-  );
-  const totalJustificados = useMemo(
-    () => Object.values(asistencias).filter((v) => v === "justificado").length,
-    [asistencias],
-  );
+  // Derivaciones baratas sobre un mapa pequeño: se calculan en cada render
+  // (React Compiler las memoiza; los useMemo manuales chocaban con él).
+  const totalPresentes = Object.values(asistencias).filter(
+    (v) => v === "presente",
+  ).length;
+  const totalTardes = Object.values(asistencias).filter(
+    (v) => v === "tardanza",
+  ).length;
+  const totalAusentes = Object.values(asistencias).filter(
+    (v) => v === "ausente",
+  ).length;
+  const totalJustificados = Object.values(asistencias).filter(
+    (v) => v === "justificado",
+  ).length;
 
   const dataEstadisticas = useMemo(
     () => [

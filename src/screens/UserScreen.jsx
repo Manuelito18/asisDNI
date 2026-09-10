@@ -1,11 +1,12 @@
 import { View, Text, ScrollView, StyleSheet, Switch } from "react-native";
 import logger from "../utils/logger";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link } from "expo-router";
 import { useAuth } from "../auth/AuthContext";
 import { useTheme } from "../theme/ThemeProvider";
 import { updateProfile } from "../../services/api/subaseQuerrys/usersQueries";
-import { uploadToBucket, getImageUrl } from "../../services/supabase/storage";
+import { uploadToBucket } from "../../services/supabase/storage";
+import { usePhotoUrl } from "../hooks/usePhotoUrl";
 import { Avatar } from "../components/ui/Avatar";
 import { Button } from "../components/ui/Button";
 import { Input } from "../components/ui/Input";
@@ -22,29 +23,22 @@ export function UserScreen() {
   const { colors, spacing, typography, isDark, toggleTheme } = useTheme();
   const { pickImage: openImagePicker, pickerSheet } = useImagePicker();
 
-  const [photoUrl, setPhotoUrl] = useState(null);
   const [editando, setEditando] = useState(false);
-  const [nombre, setNombre] = useState("");
-  const [telefono, setTelefono] = useState("");
+  const [nombre, setNombre] = useState(profile?.full_name || "");
+  const [telefono, setTelefono] = useState(profile?.phone || "");
   const [guardando, setGuardando] = useState(false);
   const [logoutVisible, setLogoutVisible] = useState(false);
+  const photoUrl = usePhotoUrl(profile?.photo_url);
 
-  useEffect(() => {
+  // Sincroniza el formulario cuando el perfil cambia (llega de la sesión o
+  // tras refreshProfile): ajuste en render recomendado por React, equivalente
+  // al efecto de sincronización pero sin cascada de renders.
+  const [perfilSincronizado, setPerfilSincronizado] = useState(profile);
+  if (perfilSincronizado !== profile) {
+    setPerfilSincronizado(profile);
     setNombre(profile?.full_name || "");
     setTelefono(profile?.phone || "");
-  }, [profile?.full_name, profile?.phone]);
-
-  useEffect(() => {
-    let active = true;
-    setPhotoUrl(null);
-    if (!profile?.photo_url) return;
-    getImageUrl(profile.photo_url).then((u) => {
-      if (active) setPhotoUrl(u);
-    });
-    return () => {
-      active = false;
-    };
-  }, [profile?.photo_url]);
+  }
 
   const pickImage = async () => {
     const uri = await openImagePicker({ allowsEditing: true, aspect: [1, 1] });

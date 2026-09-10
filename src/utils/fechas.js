@@ -1,13 +1,16 @@
 // src/utils/fechas.js — Utilidades de fechas centralizadas
 
 /**
- * Calcula la edad en años a partir de una fecha ISO (YYYY-MM-DD)
- * @param {string} fechaISO - Fecha de nacimiento en formato ISO
- * @returns {number|null} Edad en años o null si fecha inválida
+ * Calcula la edad en años a partir de una fecha de nacimiento.
+ * Acepta un string ISO (YYYY-MM-DD) o un objeto Date (p. ej. del
+ * DateTimePicker); con cualquier otro valor o fecha inválida devuelve null.
+ * @param {string|Date|null} fecha
+ * @returns {number|null} Edad en años o null si la fecha es inválida
  */
-export function calcularEdad(fechaISO) {
-  if (!fechaISO) return null;
-  const nacimiento = new Date(`${fechaISO}T00:00:00`);
+export function calcularEdad(fecha) {
+  if (!fecha) return null;
+  const nacimiento =
+    fecha instanceof Date ? fecha : new Date(`${fecha}T00:00:00`);
   if (Number.isNaN(nacimiento.getTime())) return null;
   const hoy = new Date();
   let anios = hoy.getFullYear() - nacimiento.getFullYear();

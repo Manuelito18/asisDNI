@@ -69,6 +69,14 @@ export function NuevoAlumnoScreen({ member = null }) {
   const [notas, setNotas] = useState(member?.notes || "");
   const [imageUri, setImageUri] = useState(member?.photo_url || null);
   const [claseId, setClaseId] = useState(member?.class_id || null);
+  // Motivo opcional de la excepción de edad; en edición se pre-carga desde la
+  // matrícula existente para no re-escribirlo en cada guardado.
+  const [motivoExcepcion, setMotivoExcepcion] = useState(() => {
+    const matriculaActual = member?.enrollments?.find(
+      (e) => e.classes?.id === member?.class_id,
+    );
+    return matriculaActual?.motivo_excepcion || "";
+  });
 
   // Buckets privados: resolvemos una URL firmada para la vista previa.
   // usePhotoUrl ya maneja URIs locales (file://) y URLs remotas sin
@@ -190,6 +198,8 @@ export function NuevoAlumnoScreen({ member = null }) {
       };
 
       let alumnoId = member?.id || null;
+      // El motivo solo tiene sentido (y solo se guarda) con excepción activa.
+      const motivoFinal = excepcion ? motivoExcepcion.trim() || null : null;
 
       if (member) {
         // --- MODO EDICIÓN ---
@@ -206,6 +216,7 @@ export function NuevoAlumnoScreen({ member = null }) {
             class_id: claseId,
             status: "activo",
             excepcion_edad: excepcion,
+            motivo_excepcion: motivoFinal,
           },
           "class_id,student_id",
         );
@@ -221,6 +232,7 @@ export function NuevoAlumnoScreen({ member = null }) {
           class_id: claseId,
           student_id: newStudent.id,
           excepcion_edad: excepcion,
+          motivo_excepcion: motivoFinal,
         });
 
         if (tieneImagenNueva) {
@@ -468,14 +480,14 @@ export function NuevoAlumnoScreen({ member = null }) {
           visible={excepcionVisible}
           onClose={() => setExcepcionVisible(false)}
           title="Edad fuera del rango"
-          heightFraction={0.48}
+          heightFraction={0.58}
         >
           <Text
             maxFontSizeMultiplier={1.3}
             style={{
               color: colors.textSecondary,
               fontSize: 14,
-              marginBottom: spacing.xl,
+              marginBottom: spacing.lg,
             }}
           >
             El alumno tiene {edad} años y el rango de la clase es de{" "}
@@ -483,7 +495,14 @@ export function NuevoAlumnoScreen({ member = null }) {
             {claseSeleccionada?.max_age ?? "—"} años. ¿Deseas matricularlo con
             excepción?
           </Text>
-          <View style={{ gap: 10 }}>
+          <Input
+            label="Motivo de la excepción (opcional)"
+            value={motivoExcepcion}
+            onChangeText={setMotivoExcepcion}
+            placeholder="Ej. discapacidad intelectual, indicación del pastorado..."
+            multiline
+          />
+          <View style={{ gap: 10, marginTop: spacing.lg }}>
             <Button
               label="MATRICULAR CON EXCEPCIÓN"
               onPress={() => {
@@ -577,7 +596,7 @@ export function NuevoAlumnoScreen({ member = null }) {
             mode="date"
             display="default"
             maximumDate={new Date()}
-            onChange={(e, d) => {
+            onValueChange={(e, d) => {
               setShowDatePicker(false);
               if (d) {
                 triggerHaptic(HAPTIC.selection);
@@ -585,6 +604,7 @@ export function NuevoAlumnoScreen({ member = null }) {
                 setFechaConfirmada(true);
               }
             }}
+            onDismiss={() => setShowDatePicker(false)}
           />
         )}
       </View>

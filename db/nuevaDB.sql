@@ -573,6 +573,9 @@ create table public.enrollments (
     -- REQ 2.3: matrícula permitida fuera del rango de edad SOLO con excepción
     -- explícita del responsable (ver validate_enrollment_age).
     excepcion_edad boolean not null default false,
+    -- Motivo opcional y libre de la excepción de edad (p. ej. discapacidad
+    -- intelectual); queda registrado en la matrícula y en audit_log.
+    motivo_excepcion text,
     unique (class_id, student_id)
 );
 
@@ -903,7 +906,8 @@ create table public.audit_log (
             'staff_attendance',
             'enrollments',
             'transactions',
-            'profiles'
+            'profiles',
+            'students'
         )
     ),
     operation text not null check (
@@ -984,6 +988,14 @@ create trigger trg_audit_transactions
 -- REQ 5: creación/modificación/desactivación de usuarios auditada.
 create trigger trg_audit_profiles
     after insert or update or delete on public.profiles
+    for each row execute function public.audit_trigger ();
+
+-- El borrado físico del alumno (RPC eliminar_alumno) queda registrado con
+-- old_data y quién lo hizo. Solo DELETE: evita inflar audit_log con los
+-- updates rutinarios de la ficha.
+drop trigger if exists trg_audit_students on public.students;
+create trigger trg_audit_students
+    after delete on public.students
     for each row execute function public.audit_trigger ();
 
 create or replace function public.enviar_sesion(
@@ -1077,6 +1089,53 @@ begin
 
   return v_row;
 end $$;
+
+-- =====================================================
+-- 9c2. ELIMINACIÓN FÍSICA DE ALUMNOS (solo admin)
+--      Borrado definitivo para registros erróneos (duplicados creados
+--      durante fallos del sistema). Se bloquea si el alumno tiene
+--      asistencias: la trazabilidad de sesiones ya enviadas no se rompe;
+--      para esos casos se usa retirar/desactivar. Las cascadas eliminan
+--      matrículas y vínculos de apoderados (los apoderados se conservan).
+-- =====================================================
+create or replace function public.eliminar_alumno(p_student_id uuid)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_nombre text;
+  v_asistencias int;
+begin
+  if not public.is_admin() then
+    raise exception 'No autorizado para eliminar alumnos';
+  end if;
+
+  select full_name into v_nombre
+  from public.students
+  where id = p_student_id;
+
+  if v_nombre is null then
+    raise exception 'El alumno no existe';
+  end if;
+
+  select count(*) into v_asistencias
+  from public.student_attendance
+  where student_id = p_student_id;
+
+  if v_asistencias > 0 then
+    raise exception
+      'El alumno % tiene % registro(s) de asistencia y no puede eliminarse. Retíralo de sus clases en su lugar.',
+      v_nombre, v_asistencias;
+  end if;
+
+  delete from public.students where id = p_student_id;
+end $$;
+
+-- El grant por defecto cae en PUBLIC (incluye anon): quitarlo. La app llama
+-- como authenticated (conserva EXECUTE explícito).
+revoke execute on function public.eliminar_alumno(uuid) from public;
 
 -- =====================================================
 -- 9d. OFFLINE-FIRST (REQ 5): guardado transaccional e idempotente

@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback } from "react";
 import { View, Text, TextInput, Animated, Pressable } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 import { colors as themeColors } from "../../theme/tokens";
@@ -26,7 +26,7 @@ export function InputLogin({
   const { spacing, typography } = useTheme();
   const colors = themeColors.light;
   const [focused, setFocused] = useState(false);
-  const ringOpacity = useRef(new Animated.Value(0)).current;
+  const [ringOpacity] = useState(() => new Animated.Value(0));
 
   const handleFocus = useCallback(
     (e) => {

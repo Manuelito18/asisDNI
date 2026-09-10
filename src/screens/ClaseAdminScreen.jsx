@@ -79,7 +79,7 @@ export function ClaseAdminScreen() {
         yo.role_in_class === "titular" ||
         Boolean(yo.puede_gestionar_matriculas),
     };
-  }, [clase, profile?.id, esGestionAcademica]);
+  }, [clase, profile, esGestionAcademica]);
 
   const puedeEditarDetalles = esGestionAcademica;
   const puedeGestionarStaff = esGestionAcademica;

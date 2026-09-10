@@ -60,12 +60,13 @@ export function NuevaTransaccionScreen() {
       .catch((e) => logger.error("Error cargando categorías:", e));
   }, []);
 
-  useEffect(() => {
-    const disponibles = categories.filter((c) => c.type === type);
-    if (!disponibles.some((c) => c.id === categoryId)) {
-      setCategoryId(disponibles[0]?.id || null);
-    }
-  }, [type, categories, categoryId]);
+  const categoriasTipo = categories.filter((c) => c.type === type);
+  // Si la categoría seleccionada no pertenece al tipo actual (o aún no hay
+  // selección), se toma la primera disponible: derivación en render que
+  // reemplaza al antiguo efecto de sincronización.
+  const categoriaActiva = categoriasTipo.some((c) => c.id === categoryId)
+    ? categoryId
+    : categoriasTipo[0]?.id || null;
 
   const montoNum = parseFloat(amount);
 
@@ -79,7 +80,7 @@ export function NuevaTransaccionScreen() {
       toast.warning("Ingresa un monto válido.");
       return;
     }
-    if (!categoryId) {
+    if (!categoriaActiva) {
       toast.warning("Selecciona una categoría.");
       return;
     }
@@ -92,7 +93,7 @@ export function NuevaTransaccionScreen() {
       await insertTransaction({
         type,
         amount: montoNum,
-        category_id: categoryId,
+        category_id: categoriaActiva,
         description,
         method,
         receipt_url,
@@ -106,8 +107,6 @@ export function NuevaTransaccionScreen() {
       setSaving(false);
     }
   };
-
-  const categoriasTipo = categories.filter((c) => c.type === type);
 
   return (
     <KeyboardAvoidingView
@@ -147,7 +146,7 @@ export function NuevaTransaccionScreen() {
           ) : (
             <View style={styles.chipWrap}>
               {categoriasTipo.map((c) => {
-                const active = categoryId === c.id;
+                const active = categoriaActiva === c.id;
                 return (
                   <PressableItem
                     key={c.id}

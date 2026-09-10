@@ -5,9 +5,7 @@ export function Botoncito({
   onPress,
   texto = "BOTONCITO",
   loading = false,
-  Icono = ({ size, color }) => (
-    <Icon name="plus.circle.fill" size={size} color={color} />
-  ),
+  Icono = null,
   color = "cyan",
   pegao = false,
   disabled = false,
@@ -44,7 +42,11 @@ export function Botoncito({
         <ActivityIndicator color="white" />
       ) : (
         <View className="flex-row items-center">
-          <Icono size={22} color="white" />
+          {Icono ? (
+            <Icono size={22} color="white" />
+          ) : (
+            <Icon name="plus.circle.fill" size={22} color="white" />
+          )}
           <Text className="text-white font-bold text-lg ml-3">{texto}</Text>
         </View>
       )}

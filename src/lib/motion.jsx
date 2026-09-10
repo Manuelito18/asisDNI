@@ -105,7 +105,7 @@ export const MotionView = React.forwardRef(function MotionView(
   ref,
 ) {
   const cfg = entering && !reduceMotionGlobal ? entering : null;
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
 
   const entranceStyle = (() => {
     if (!cfg) return null;

@@ -20,6 +20,34 @@ import { EmptyState } from "../components/ui/EmptyState";
 import { useToast } from "../components/ui/Toast";
 import { triggerHaptic, HAPTIC } from "../utils/haptics";
 
+const fmt = (d) => d.toLocaleDateString("es-PE");
+
+function DateField({ label, value, confirmed, onPress, colors, spacing }) {
+  return (
+    <View style={{ marginBottom: spacing.xl }}>
+      <Text style={styles.label(colors)}>{label}</Text>
+      <Pressable
+        onPress={onPress}
+        accessibilityRole="button"
+        accessibilityLabel={`${label}: ${confirmed ? fmt(value) : "sin seleccionar"}`}
+        style={styles.dateTrigger(colors)}
+      >
+        <Text
+          maxFontSizeMultiplier={1.3}
+          style={{
+            flex: 1,
+            fontSize: 15.5,
+            color: confirmed ? colors.textPrimary : colors.textTertiary,
+          }}
+        >
+          {confirmed ? fmt(value) : "Selecciona la fecha"}
+        </Text>
+        <Icon name="calendar" size={20} color={colors.primary} />
+      </Pressable>
+    </View>
+  );
+}
+
 export function NuevoPeriodoScreen() {
   const router = useRouter();
   const toast = useToast();
@@ -38,8 +66,6 @@ export function NuevoPeriodoScreen() {
   const [finConfirmada, setFinConfirmada] = useState(false);
   const [picker, setPicker] = useState(null);
   const [loading, setLoading] = useState(false);
-
-  const fmt = (d) => d.toLocaleDateString("es-PE");
 
   const guardar = async () => {
     if (!esAdmin) {
@@ -87,30 +113,6 @@ export function NuevoPeriodoScreen() {
       </View>
     );
   }
-
-  const DateField = ({ label, value, confirmed, onPress }) => (
-    <View style={{ marginBottom: spacing.xl }}>
-      <Text style={styles.label(colors)}>{label}</Text>
-      <Pressable
-        onPress={onPress}
-        accessibilityRole="button"
-        accessibilityLabel={`${label}: ${confirmed ? fmt(value) : "sin seleccionar"}`}
-        style={styles.dateTrigger(colors)}
-      >
-        <Text
-          maxFontSizeMultiplier={1.3}
-          style={{
-            flex: 1,
-            fontSize: 15.5,
-            color: confirmed ? colors.textPrimary : colors.textTertiary,
-          }}
-        >
-          {confirmed ? fmt(value) : "Selecciona la fecha"}
-        </Text>
-        <Icon name="calendar" size={20} color={colors.primary} />
-      </Pressable>
-    </View>
-  );
 
   return (
     <KeyboardAvoidingView
@@ -177,6 +179,8 @@ export function NuevoPeriodoScreen() {
             value={inicio}
             confirmed={inicioConfirmada}
             onPress={() => setPicker("inicio")}
+            colors={colors}
+            spacing={spacing}
           />
 
           <DateField
@@ -184,6 +188,8 @@ export function NuevoPeriodoScreen() {
             value={fin}
             confirmed={finConfirmada}
             onPress={() => setPicker("fin")}
+            colors={colors}
+            spacing={spacing}
           />
 
           <Button
@@ -200,7 +206,7 @@ export function NuevoPeriodoScreen() {
             value={picker === "fin" ? fin : inicio}
             mode="date"
             display="default"
-            onChange={(e, d) => {
+            onValueChange={(e, d) => {
               setPicker(null);
               if (d) {
                 triggerHaptic(HAPTIC.selection);
@@ -213,6 +219,7 @@ export function NuevoPeriodoScreen() {
                 }
               }
             }}
+            onDismiss={() => setPicker(null)}
           />
         )}
       </View>

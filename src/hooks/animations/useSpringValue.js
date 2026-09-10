@@ -1,10 +1,10 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useState } from "react";
 import { Animated } from "react-native";
 
 const DEFAULT_SPRING = { damping: 20, stiffness: 260 };
 
 export function useSpringValue(initial = 0, config = DEFAULT_SPRING) {
-  const value = useRef(new Animated.Value(initial)).current;
+  const [value] = useState(() => new Animated.Value(initial));
 
   const setValue = useCallback(
     (target) => {

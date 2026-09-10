@@ -1,4 +1,4 @@
-import { useCallback, useRef } from "react";
+import { useCallback, useState } from "react";
 import { Pressable, Animated } from "react-native";
 import { triggerHaptic, HAPTIC } from "../../utils/haptics";
 
@@ -15,8 +15,8 @@ export function PressableItem({
   contentStyle,
   children,
 }) {
-  const scale = useRef(new Animated.Value(1)).current;
-  const opacity = useRef(new Animated.Value(1)).current;
+  const [scale] = useState(() => new Animated.Value(1));
+  const [opacity] = useState(() => new Animated.Value(1));
 
   const handlePressIn = useCallback(() => {
     if (disabled) return;

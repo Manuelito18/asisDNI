@@ -13,7 +13,9 @@ import {
   updateGuardianRelationship,
   setPrimaryGuardian,
   unlinkGuardian,
+  deleteStudent,
 } from "../../services/api/subaseQuerrys/membersQueries";
+import { removeStudentPhotos } from "../../services/supabase/storage";
 import {
   getMisPermisosClaseBatch,
   cambiarEstadoMatricula,
@@ -56,6 +58,8 @@ export function PerfilScreen() {
   const { profile } = useAuth();
   const { colors, spacing, typography } = useTheme();
   const isAdmin = ["admin", "pastor"].includes(profile?.role);
+  // La eliminación física de alumnos es exclusivamente del administrador.
+  const esAdmin = profile?.role === "admin";
 
   const [member, setMember] = useState({});
   const [loading, setLoading] = useState(true);
@@ -69,6 +73,8 @@ export function PerfilScreen() {
   const [confirmarEstado, setConfirmarEstado] = useState(null);
   const [parentescoDe, setParentescoDe] = useState(null);
   const [disolverA, setDisolverA] = useState(null);
+  const [confirmarEliminar, setConfirmarEliminar] = useState(false);
+  const [eliminando, setEliminando] = useState(false);
   const photoUrl = usePhotoUrl(member.photo_url);
 
   const cargar = useCallback(async () => {
@@ -202,6 +208,36 @@ export function PerfilScreen() {
       pathname: "/nuevoApoderado",
       params: { studentId: id, studentName: member.full_name },
     });
+  };
+
+  // REQ 2.3: borrado físico de registros erróneos (solo admin y sin
+  // historial de asistencia; el RPC lo re-valida en el servidor).
+  const puedeEliminarAlumno = esAdmin && !loading && !error;
+  const bloqueoEliminacion =
+    Number(member.asistenciaCount || 0) > 0
+      ? `No se puede eliminar: tiene ${member.asistenciaCount} registro(s) de asistencia. Para excluirlo de las listas, retíralo de sus clases desde el bloque Matrícula.`
+      : null;
+
+  const abrirConfirmacionEliminar = () => {
+    triggerHaptic(HAPTIC.warning);
+    setConfirmarEliminar(true);
+  };
+
+  const ejecutarEliminacion = async () => {
+    setConfirmarEliminar(false);
+    setEliminando(true);
+    try {
+      // Fotos ANTES del borrado en BD: la RLS del bucket deja de ver los
+      // objetos cuando la fila del alumno ya no existe.
+      await removeStudentPhotos(id);
+      await deleteStudent(id);
+      toast.success(`${member.full_name || "Alumno"} eliminado.`);
+      router.back();
+    } catch (e) {
+      toast.error(mensajeAmigable(e, "No se pudo eliminar al alumno."));
+    } finally {
+      setEliminando(false);
+    }
   };
 
   const contactar = (tipo) => {
@@ -545,7 +581,13 @@ export function PerfilScreen() {
                         e.classes?.max_age != null
                           ? `Rango: ${e.classes?.min_age ?? "—"} a ${e.classes?.max_age ?? "—"} años`
                           : ""}
-                        {e.excepcion_edad ? " · Bajo excepción" : ""}
+                        {e.excepcion_edad
+                          ? ` · Bajo excepción${
+                              e.motivo_excepcion
+                                ? `: ${e.motivo_excepcion}`
+                                : ""
+                            }`
+                          : ""}
                       </Text>
                     </View>
                     <Badge
@@ -606,7 +648,7 @@ export function PerfilScreen() {
           style={[
             styles.card(colors),
             styles.cardMargin(spacing),
-            { marginBottom: 40 },
+            { marginBottom: puedeEliminarAlumno ? spacing.xl : 40 },
           ]}
         >
           <Text maxFontSizeMultiplier={1.3} style={styles.cardTitle(colors)}>
@@ -756,6 +798,44 @@ export function PerfilScreen() {
             />
           </View>
         </Animated.View>
+
+        {/* Zona administrativa: borrado físico de registros erróneos */}
+        {puedeEliminarAlumno && (
+          <Animated.View
+            entering={FadeInDown.duration(300).delay(240)}
+            style={[
+              styles.card(colors),
+              styles.cardMargin(spacing),
+              { marginBottom: 40 },
+            ]}
+          >
+            <Text maxFontSizeMultiplier={1.3} style={styles.cardTitle(colors)}>
+              Eliminar alumno
+            </Text>
+            <Text
+              maxFontSizeMultiplier={1.3}
+              style={{
+                color: bloqueoEliminacion ? colors.error : colors.textSecondary,
+                fontSize: 13,
+                marginTop: 6,
+                marginBottom: spacing.lg,
+                lineHeight: 18,
+              }}
+            >
+              {bloqueoEliminacion ||
+                "Elimina definitivamente al alumno y sus matrículas (los apoderados vinculados se conservan). Úsalo para registros creados por error. No se puede deshacer."}
+            </Text>
+            <Button
+              label="ELIMINAR ALUMNO"
+              leftIcon="trash"
+              variant="destructive"
+              fullWidth
+              disabled={Boolean(bloqueoEliminacion) || eliminando}
+              loading={eliminando}
+              onPress={abrirConfirmacionEliminar}
+            />
+          </Animated.View>
+        )}
       </ScrollView>
 
       {/* Confirmación cambio de estado */}
@@ -871,6 +951,46 @@ export function PerfilScreen() {
           <Button
             label="Cancelar"
             onPress={() => setDisolverA(null)}
+            variant="ghost"
+            fullWidth
+          />
+        </View>
+      </BottomSheet>
+
+      {/* Confirmación eliminar alumno (solo admin) */}
+      <BottomSheet
+        visible={confirmarEliminar}
+        onClose={() => setConfirmarEliminar(false)}
+        title="¿Eliminar alumno?"
+        heightFraction={0.42}
+      >
+        <Text
+          maxFontSizeMultiplier={1.3}
+          style={{
+            color: colors.textSecondary,
+            fontSize: 14,
+            marginBottom: spacing.xl,
+            lineHeight: 20,
+          }}
+        >
+          Se eliminará definitivamente a{" "}
+          <Text style={{ fontWeight: "700", color: colors.textPrimary }}>
+            {member.full_name || "este alumno"}
+          </Text>{" "}
+          junto con sus matrículas y vínculos de apoderados (los apoderados se
+          conservan). Esta acción no se puede deshacer.
+        </Text>
+        <View style={{ gap: 10 }}>
+          <Button
+            label="ELIMINAR"
+            onPress={ejecutarEliminacion}
+            loading={eliminando}
+            variant="destructive"
+            fullWidth
+          />
+          <Button
+            label="Cancelar"
+            onPress={() => setConfirmarEliminar(false)}
             variant="ghost"
             fullWidth
           />

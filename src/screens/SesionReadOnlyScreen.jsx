@@ -18,24 +18,22 @@ const UUID_REGEX =
 export function SesionReadOnlyScreen() {
   const { claseId, fecha } = useLocalSearchParams();
   const { colors } = useTheme();
-  const [clase, setClase] = useState(null);
-  const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState(false);
 
   const paramsValidos =
     UUID_REGEX.test(String(claseId || "")) &&
     /^\d{4}-\d{2}-\d{2}$/.test(String(fecha || ""));
 
+  // Estado inicial derivado de los params: si son inválidos no hay nada que
+  // cargar y se muestra el error sin necesidad de un setState en el efecto.
+  const [clase, setClase] = useState(null);
+  const [cargando, setCargando] = useState(paramsValidos);
+  const [error, setError] = useState(!paramsValidos);
+
   useEffect(() => {
-    if (!paramsValidos) {
-      setError(true);
-      setCargando(false);
-      return undefined;
-    }
+    if (!paramsValidos) return undefined;
     let activo = true;
     (async () => {
       try {
-        setCargando(true);
         const data = await getClassById(claseId);
         if (activo) setClase(data);
       } catch (e) {

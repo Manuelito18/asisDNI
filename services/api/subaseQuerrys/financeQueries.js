@@ -38,6 +38,7 @@ export async function getTransactions({ limit = 30, offset = 0 } = {}) {
       amount,
       currency,
       tx_date,
+      created_at,
       description,
       method,
       is_locked,
@@ -46,7 +47,10 @@ export async function getTransactions({ limit = 30, offset = 0 } = {}) {
       finance_categories (id, name, type)
     `,
     )
+    // Últimos primero: días recientes y, dentro del mismo día (tx_date no
+    // tiene hora), el movimiento registrado más tarde va arriba.
     .order("tx_date", { ascending: false })
+    .order("created_at", { ascending: false })
     .range(offset, offset + limit - 1);
 
   if (error) throw error;
@@ -114,7 +118,10 @@ export async function getPendingOfferings() {
     )
     .eq("offering_status", "pendiente")
     .not("class_session_id", "is", null)
-    .order("tx_date", { ascending: false });
+    // Mismo desempate que getTransactions: dentro de un día, lo último
+    // registrado aparece primero.
+    .order("tx_date", { ascending: false })
+    .order("created_at", { ascending: false });
 
   if (error) throw error;
 

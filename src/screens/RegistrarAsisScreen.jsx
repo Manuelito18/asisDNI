@@ -186,13 +186,14 @@ export function RegistrarAsisScreen({
                     display="default"
                     minimumDate={periodoRango?.inicio}
                     maximumDate={periodoRango?.fin}
-                    onChange={(e, d) => {
+                    onValueChange={(e, d) => {
                       setMostrarDatePicker(false);
                       if (d) {
                         triggerHaptic(HAPTIC.selection);
                         setFechaSesion(d);
                       }
                     }}
+                    onDismiss={() => setMostrarDatePicker(false)}
                   />
                 )}
               </View>

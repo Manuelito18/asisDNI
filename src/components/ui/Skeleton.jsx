@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { View, Animated, Easing } from "react-native";
 import { useTheme } from "../../theme/ThemeProvider";
 
@@ -10,7 +10,7 @@ export function Skeleton({
   style,
 }) {
   const { colors } = useTheme();
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     const animation = Animated.loop(

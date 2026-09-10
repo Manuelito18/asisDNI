@@ -47,36 +47,10 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let active = true;
-
-    supabase.auth.getSession().then(({ data }) => {
-      if (!active) return;
-      setSession(data.session);
-      setLoading(false);
-    });
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, newSession) => {
-      setSession(newSession);
-      if (!newSession) {
-        setProfile(null);
-        setLoading(false);
-      }
-    });
-
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-    };
-  }, []);
-
   const loadProfile = useCallback(async (userId) => {
-    if (!userId) {
-      setProfile(null);
-      return null;
-    }
+    // Sin userId no hay nada que limpiar: el cierre de sesión ya pone
+    // `profile` a null en onAuthStateChange.
+    if (!userId) return null;
     const { data, error } = await supabase
       .from("profiles")
       .select("*")
@@ -96,12 +70,34 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (!session?.user) {
-      setProfile(null);
-      return;
-    }
-    loadProfile(session.user.id);
-  }, [session, loadProfile]);
+    let active = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!active) return;
+      setSession(data.session);
+      setLoading(false);
+      if (data.session?.user) loadProfile(data.session.user.id);
+    });
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, newSession) => {
+      setSession(newSession);
+      if (!newSession) {
+        setProfile(null);
+        setLoading(false);
+      } else {
+        // El perfil se carga en el callback del evento de auth (sistema
+        // externo), no en el cuerpo del efecto.
+        loadProfile(newSession.user.id);
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [loadProfile]);
 
   const signIn = useCallback(async (email, password) => {
     const { data, error } = await supabase.auth.signInWithPassword({

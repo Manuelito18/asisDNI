@@ -80,7 +80,7 @@ export function OfflineProvider({ children, session }) {
         sincronizar();
       });
     } else {
-      actualizarContador();
+      Promise.resolve().then(actualizarContador);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session]);

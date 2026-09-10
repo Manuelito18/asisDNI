@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   View,
   Text,
@@ -27,8 +27,8 @@ export function BottomSheet({
   const sheetHeight = Math.round(screenHeight * heightFraction);
   const hiddenY = sheetHeight + 80;
 
-  const translateY = useRef(new Animated.Value(hiddenY)).current;
-  const backdropOpacity = useRef(new Animated.Value(0)).current;
+  const [translateY] = useState(() => new Animated.Value(hiddenY));
+  const [backdropOpacity] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     translateY.setValue(hiddenY);
@@ -71,7 +71,7 @@ export function BottomSheet({
         useNativeDriver: true,
       }),
     ]).start();
-  }, [visible]);
+  }, [visible, backdropOpacity, translateY]);
 
   const panResponder = useMemo(
     () =>

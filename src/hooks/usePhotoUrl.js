@@ -31,50 +31,46 @@ function setCachedUrl(path, url) {
   }
 }
 
+function resolveSync(p) {
+  if (!p) return null;
+  if (isAlreadyUsable(p)) return p;
+  return getCachedUrl(p);
+}
+
 export function usePhotoUrl(path) {
-  const [url, setUrl] = useState(() => {
-    if (!path) return null;
-    if (isAlreadyUsable(path)) return path;
-    return getCachedUrl(path);
-  });
+  // Estado { path, url }: al cambiar `path` se ajusta durante el render
+  // (patrón de React para derivar estado de props). Las URLs http/https/file
+  // y las cacheadas se resuelven en sincronía; el efecto solo firma las
+  // rutas de storage que lo requieren, evitando llamadas innecesarias.
+  const [state, setState] = useState(() => ({
+    path,
+    url: resolveSync(path),
+  }));
+
+  if (state.path !== path) {
+    setState({ path, url: resolveSync(path) });
+  }
 
   useEffect(() => {
     let active = true;
-    if (!path) {
-      setUrl(null);
-      return;
+    if (
+      !path ||
+      isAlreadyUsable(path) ||
+      getCachedUrl(path) ||
+      failedCache.has(path)
+    ) {
+      return undefined;
     }
 
-    // URLs remotas (http/https) y locales (file://) ya son utilizables: se
-    // devuelven tal cual sin pasar por storage. Esto evita llamadas
-    // innecesarias a getImageUrl y el ruido en logs de "Foto no encontrada"
-    // cuando un screen aún no ha subido la imagen local al bucket.
-    if (isAlreadyUsable(path)) {
-      setUrl(path);
-      return;
-    }
-
-    const cached = getCachedUrl(path);
-    if (cached) {
-      setUrl(cached);
-      return;
-    }
-
-    if (failedCache.has(path)) {
-      return;
-    }
-
-    setUrl(null);
     getImageUrl(path)
       .then((u) => {
-        if (active) {
-          if (u) {
-            setCachedUrl(path, u);
-            setUrl(u);
-          } else {
-            failedCache.add(path);
-            setTimeout(() => failedCache.delete(path), RETRY_DELAY_MS);
-          }
+        if (!active) return;
+        if (u) {
+          setCachedUrl(path, u);
+          setState((s) => (s.path === path ? { path, url: u } : s));
+        } else {
+          failedCache.add(path);
+          setTimeout(() => failedCache.delete(path), RETRY_DELAY_MS);
         }
       })
       .catch((err) => {
@@ -88,5 +84,5 @@ export function usePhotoUrl(path) {
     };
   }, [path]);
 
-  return url;
+  return state.url;
 }

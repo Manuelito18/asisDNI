@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useState } from "react";
 import { Animated, Easing } from "react-native";
 
 export function useShimmer({
@@ -6,7 +6,7 @@ export function useShimmer({
   minOpacity = 0.55,
   maxOpacity = 1,
 } = {}) {
-  const progress = useRef(new Animated.Value(0)).current;
+  const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     const animation = Animated.loop(
