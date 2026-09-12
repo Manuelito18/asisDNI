@@ -26,6 +26,19 @@ export function formatearMontoDecimal(monto, decimales = 2) {
 }
 
 /**
+ * Nombre del mes a partir de una fecha "YYYY-MM-DD" (o "YYYY-MM").
+ * @param {string} fecha
+ * @param {object} opciones - Intl.DateTimeFormat (por defecto mes largo)
+ * @returns {string}
+ */
+export function nombreMes(fecha, opciones) {
+  if (!fecha) return "";
+  const date = new Date(`${fecha}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("es-PE", opciones || { month: "long" });
+}
+
+/**
  * Capitaliza la primera letra de un string
  * @param {string} texto
  * @returns {string}

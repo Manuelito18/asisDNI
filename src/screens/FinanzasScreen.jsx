@@ -6,10 +6,12 @@ import {
   StyleSheet,
 } from "react-native";
 import logger from "../utils/logger";
-import Animated, { FadeInDown } from "../lib/motion";
+import Animated, { FadeInDown, LinearTransition } from "../lib/motion";
 import { useState, useCallback } from "react";
 import { useRouter, useFocusEffect } from "expo-router";
-import { CardFinanza } from "../components/ui/CardFinanza";
+import { BalanceHero } from "../components/ui/BalanceHero";
+import { TendenciaCard } from "../components/ui/TendenciaCard";
+import { ResumenMensual } from "../components/ui/ResumenMensual";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -29,20 +31,41 @@ import {
 } from "../../services/api/subaseQuerrys/offeringsQueries";
 import { useAuth } from "../auth/AuthContext";
 import { useTheme } from "../theme/ThemeProvider";
-import { formatearMonto } from "../utils/format";
+import { formatearMonto, nombreMes, capitalizar } from "../utils/format";
+import { triggerHaptic, HAPTIC } from "../utils/haptics";
 import { useCachedQuery } from "../hooks/useCachedQuery";
-
-const nombreMes = (fecha) => {
-  if (!fecha) return "";
-  const date = new Date(`${fecha}T00:00:00`);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("es-PE", { month: "long" });
-};
 
 const formatearFechaCorta = (fecha) => {
   if (!fecha) return "";
   const [, mes, dia] = fecha.split("-");
   return `${dia}/${mes}`;
+};
+
+const fechaLocal = (d) => {
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+};
+
+// Etiqueta amigable para el encabezado de grupo de movimientos.
+const etiquetaDia = (fecha) => {
+  if (!fecha) return "Sin fecha";
+  const hoy = new Date();
+  const ayer = new Date(hoy);
+  ayer.setDate(ayer.getDate() - 1);
+  if (fecha === fechaLocal(hoy)) return "Hoy";
+  if (fecha === fechaLocal(ayer)) return "Ayer";
+  return capitalizar(nombreMes(fecha, { day: "numeric", month: "long" }));
+};
+
+// Agrupa transacciones consecutivas por fecha (la lista ya viene ordenada).
+const agruparPorFecha = (txs) => {
+  const grupos = [];
+  txs.forEach((t) => {
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo && ultimo.fecha === t.tx_date) ultimo.items.push(t);
+    else grupos.push({ fecha: t.tx_date, items: [t] });
+  });
+  return grupos;
 };
 
 // Fetchers estables a nivel de módulo para la caché global.
@@ -169,17 +192,24 @@ export function FinanzasScreen() {
       setAccionandoId(id);
       if (esValidacion) await validarOfrenda(id);
       else await rechazarOfrenda(id);
+      triggerHaptic(esValidacion ? HAPTIC.success : HAPTIC.warning);
       setPendingOfferings((prev) => prev.filter((o) => o.id !== id));
       toast.success(
         esValidacion ? "Ofrenda validada correctamente." : "Ofrenda rechazada.",
       );
     } catch (error) {
+      triggerHaptic(HAPTIC.error);
       logger.error("Error en validación de ofrenda:", error);
       toast.error("No se pudo procesar la ofrenda.");
     } finally {
       setAccionandoId(null);
     }
   };
+
+  const totalPendiente = pendingOfferings.reduce(
+    (acc, o) => acc + (Number(o.amount) || 0),
+    0,
+  );
 
   if (loading) {
     return (
@@ -211,35 +241,21 @@ export function FinanzasScreen() {
       }
     >
       <Animated.View entering={FadeInDown.duration(320)}>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ paddingRight: 4 }}
-        >
-          <CardFinanza
-            titulo="Balance Total"
-            monto={formatearMonto(balance.balance)}
-            color="#1690BC"
-          />
-          <CardFinanza
-            titulo={`Ingresos · ${nombreMes(mes?.mes)}`}
-            monto={formatearMonto(mes?.ingresos)}
-            color="#16a34a"
-          />
-          <CardFinanza
-            titulo={`Egresos · ${nombreMes(mes?.mes)}`}
-            monto={formatearMonto(mes?.egresos)}
-            color="#dc2626"
-          />
-          {balance.saldoPorConfirmar > 0 && (
-            <CardFinanza
-              titulo="Saldo por confirmar"
-              monto={formatearMonto(balance.saldoPorConfirmar)}
-              color="#d97706"
-            />
-          )}
-        </ScrollView>
+        <BalanceHero
+          balance={balance.balance}
+          ingresosMes={mes?.ingresos}
+          egresosMes={mes?.egresos}
+          mesLabel={nombreMes(mes?.mes)}
+          saldoPorConfirmar={balance.saldoPorConfirmar}
+          pendingCount={pendingOfferings.length}
+        />
       </Animated.View>
+
+      {meses.length >= 2 && (
+        <Animated.View entering={FadeInDown.duration(320).delay(60)}>
+          <TendenciaCard meses={meses} />
+        </Animated.View>
+      )}
 
       {canWrite && (
         <Animated.View entering={FadeInDown.duration(320).delay(80)}>
@@ -258,9 +274,25 @@ export function FinanzasScreen() {
           entering={FadeInDown.duration(320).delay(140)}
           style={{ gap: spacing.md }}
         >
-          <Text style={[styles.sectionTitle(colors), typography.caption]}>
-            Ofrendas por validar
-          </Text>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              justifyContent: "space-between",
+            }}
+          >
+            <Text style={[styles.sectionTitle(colors), typography.caption]}>
+              Ofrendas por validar
+            </Text>
+            {pendingOfferings.length > 0 && (
+              <Badge
+                label={`${pendingOfferings.length}`}
+                variant="warning"
+                size="sm"
+                dot
+              />
+            )}
+          </View>
 
           {pendingOfferings.length === 0 ? (
             <EmptyState
@@ -270,83 +302,97 @@ export function FinanzasScreen() {
               style={{ paddingVertical: spacing.xl }}
             />
           ) : (
-            pendingOfferings.map((o, i) => (
-              <Animated.View
-                key={o.id}
-                entering={FadeInDown.duration(260).delay(i * 60)}
-                style={styles.pendingCard(colors)}
+            <>
+              <Text
+                maxFontSizeMultiplier={1.3}
+                style={styles.totalPendiente(colors)}
               >
-                <View
-                  style={{
-                    flexDirection: "row",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    marginBottom: 10,
-                  }}
+                {`Total pendiente: ${formatearMonto(totalPendiente)} en ${pendingOfferings.length} ${
+                  pendingOfferings.length === 1 ? "ofrenda" : "ofrendas"
+                }`}
+              </Text>
+              {pendingOfferings.map((o, i) => (
+                <Animated.View
+                  key={o.id}
+                  entering={FadeInDown.duration(260).delay(i * 60)}
+                  layout={LinearTransition.springify().damping(20)}
+                  style={styles.pendingCard(colors)}
                 >
-                  <View style={{ flex: 1, marginRight: 12 }}>
+                  <View
+                    style={{ flexDirection: "row", alignItems: "flex-start" }}
+                  >
+                    <View style={styles.pendingAvatar(colors)}>
+                      <Icon
+                        name="church.fill"
+                        size={18}
+                        color={colors.warning}
+                      />
+                    </View>
+                    <View style={{ flex: 1, marginHorizontal: 12 }}>
+                      <Text
+                        numberOfLines={1}
+                        maxFontSizeMultiplier={1.3}
+                        style={{
+                          fontWeight: "700",
+                          fontSize: 15,
+                          color: colors.textPrimary,
+                        }}
+                      >
+                        {o.session?.class_name || o.category_name}
+                      </Text>
+                      <Text
+                        maxFontSizeMultiplier={1.3}
+                        style={{
+                          color: colors.textSecondary,
+                          fontSize: 12.5,
+                          marginTop: 2,
+                        }}
+                      >
+                        {o.session
+                          ? `${formatearFechaCorta(o.session.session_date)} · ${o.session.presentes}/${o.session.matriculados} presentes`
+                          : formatearFechaCorta(o.tx_date)}
+                      </Text>
+                      <Badge
+                        label={o.method || "—"}
+                        variant="neutral"
+                        size="sm"
+                        style={{ marginTop: 6 }}
+                      />
+                    </View>
                     <Text
-                      numberOfLines={1}
-                      maxFontSizeMultiplier={1.3}
                       style={{
-                        fontWeight: "700",
-                        fontSize: 15,
-                        color: colors.textPrimary,
+                        fontWeight: "800",
+                        fontSize: 16,
+                        color: colors.warning,
+                        fontVariant: ["tabular-nums"],
                       }}
                     >
-                      {o.session?.class_name || o.category_name}
+                      {formatearMonto(o.amount)}
                     </Text>
-                    <Text
-                      maxFontSizeMultiplier={1.3}
-                      style={{
-                        color: colors.textSecondary,
-                        fontSize: 12.5,
-                        marginTop: 2,
-                      }}
-                    >
-                      {o.session
-                        ? `${formatearFechaCorta(o.session.session_date)} · ${o.session.presentes}/${o.session.matriculados} presentes`
-                        : formatearFechaCorta(o.tx_date)}
-                    </Text>
-                    <Badge
-                      label={o.method || "—"}
-                      variant="neutral"
+                  </View>
+                  <View style={{ flexDirection: "row", gap: 8, marginTop: 12 }}>
+                    <Button
+                      label="VALIDAR"
+                      onPress={() => accion(o.id, true)}
+                      loading={accionandoId === o.id}
+                      disabled={!!accionandoId && accionandoId !== o.id}
+                      leftIcon="checkmark"
                       size="sm"
-                      style={{ marginTop: 6 }}
+                      fullWidth
+                    />
+                    <Button
+                      label="RECHAZAR"
+                      onPress={() => accion(o.id, false)}
+                      disabled={!!accionandoId}
+                      variant="destructive"
+                      leftIcon="xmark"
+                      size="sm"
+                      fullWidth
                     />
                   </View>
-                  <Text
-                    style={{
-                      fontWeight: "800",
-                      fontSize: 16,
-                      color: colors.warning,
-                    }}
-                  >
-                    {formatearMonto(o.amount)}
-                  </Text>
-                </View>
-                <View style={{ flexDirection: "row", gap: 8 }}>
-                  <Button
-                    label="VALIDAR"
-                    onPress={() => accion(o.id, true)}
-                    loading={accionandoId === o.id}
-                    disabled={!!accionandoId && accionandoId !== o.id}
-                    leftIcon="checkmark"
-                    size="sm"
-                    fullWidth
-                  />
-                  <Button
-                    label="RECHAZAR"
-                    onPress={() => accion(o.id, false)}
-                    disabled={!!accionandoId}
-                    variant="destructive"
-                    leftIcon="xmark"
-                    size="sm"
-                    fullWidth
-                  />
-                </View>
-              </Animated.View>
-            ))
+                </Animated.View>
+              ))}
+            </>
           )}
         </Animated.View>
       )}
@@ -366,47 +412,7 @@ export function FinanzasScreen() {
             style={{ paddingVertical: spacing.xl }}
           />
         ) : (
-          meses.map((m, i) => (
-            <Animated.View
-              key={m.mes}
-              entering={FadeInDown.duration(240).delay(i * 50)}
-              style={styles.rowCard(colors)}
-            >
-              <Text
-                maxFontSizeMultiplier={1.3}
-                style={{
-                  fontWeight: "700",
-                  fontSize: 14.5,
-                  color: colors.textPrimary,
-                  textTransform: "capitalize",
-                }}
-              >
-                {nombreMes(m.mes)}
-              </Text>
-              <View
-                style={{ flexDirection: "row", alignItems: "center", gap: 10 }}
-              >
-                <Text
-                  style={{
-                    color: colors.success,
-                    fontWeight: "700",
-                    fontSize: 13,
-                  }}
-                >
-                  +{formatearMonto(m.ingresos)}
-                </Text>
-                <Text
-                  style={{
-                    color: colors.error,
-                    fontWeight: "700",
-                    fontSize: 13,
-                  }}
-                >
-                  –{formatearMonto(m.egresos)}
-                </Text>
-              </View>
-            </Animated.View>
-          ))
+          <ResumenMensual meses={meses} />
         )}
       </Animated.View>
 
@@ -426,77 +432,135 @@ export function FinanzasScreen() {
             style={{ paddingVertical: spacing.xl }}
           />
         ) : (
-          transactions.map((t, i) => (
-            <Animated.View
-              key={t.id}
-              entering={FadeInDown.duration(240).delay(i * 50)}
-              style={[styles.rowCard(colors), { paddingVertical: 12 }]}
+          agruparPorFecha(transactions).map((g, gi) => (
+            <View
+              key={g.fecha || `sin-fecha-${gi}`}
+              style={{ gap: spacing.sm }}
             >
-              <View
-                style={[
-                  styles.txIcon,
-                  {
-                    backgroundColor:
-                      t.type === "ingreso"
-                        ? colors.successLight
-                        : colors.errorLight,
-                  },
-                ]}
-              >
-                <Icon
-                  name={
-                    t.type === "ingreso"
-                      ? "arrow.trending.up"
-                      : "arrow.trending.down"
-                  }
-                  size={18}
-                  color={t.type === "ingreso" ? colors.success : colors.error}
-                />
-              </View>
-              <View style={{ flex: 1, marginHorizontal: 12 }}>
+              <View style={styles.dateChip(colors)}>
+                <Icon name="calendar" size={12} color={colors.textTertiary} />
                 <Text
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.3}
-                  style={{
-                    fontWeight: "700",
-                    fontSize: 14.5,
-                    color: colors.textPrimary,
-                  }}
+                  maxFontSizeMultiplier={1.2}
+                  style={styles.dateChipText(colors)}
                 >
-                  {t.category_name}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.3}
-                  style={{ color: colors.textSecondary, fontSize: 12.5 }}
-                >
-                  {t.description || t.method || "Sin descripción"}
-                </Text>
-                <Text
-                  maxFontSizeMultiplier={1.3}
-                  style={{
-                    color: colors.textTertiary,
-                    fontSize: 11,
-                    marginTop: 2,
-                  }}
-                >
-                  {formatearFechaCorta(t.tx_date)}
-                  {t.receipt_url ? " · Con comprobante" : ""}
+                  {etiquetaDia(g.fecha)}
                 </Text>
               </View>
-              <Text
-                maxFontSizeMultiplier={1.2}
-                style={{
-                  fontWeight: "800",
-                  fontSize: 14.5,
-                  fontVariant: ["tabular-nums"],
-                  color: t.type === "ingreso" ? colors.success : colors.error,
-                }}
-              >
-                {t.type === "ingreso" ? "+" : "–"}
-                {formatearMonto(t.amount)}
-              </Text>
-            </Animated.View>
+              {g.items.map((t, i) => {
+                const esIngreso = t.type === "ingreso";
+                return (
+                  <Animated.View
+                    key={t.id}
+                    entering={FadeInDown.duration(240).delay(
+                      Math.min(i, 6) * 50,
+                    )}
+                    style={[styles.rowCard(colors), { paddingVertical: 12 }]}
+                  >
+                    <View
+                      style={[
+                        styles.txIcon,
+                        {
+                          backgroundColor: esIngreso
+                            ? colors.successLight
+                            : colors.errorLight,
+                        },
+                      ]}
+                    >
+                      <Icon
+                        name={
+                          esIngreso
+                            ? "arrow.trending.up"
+                            : "arrow.trending.down"
+                        }
+                        size={18}
+                        color={esIngreso ? colors.success : colors.error}
+                      />
+                    </View>
+                    <View style={{ flex: 1, marginHorizontal: 12 }}>
+                      <Text
+                        numberOfLines={1}
+                        maxFontSizeMultiplier={1.3}
+                        style={{
+                          fontWeight: "700",
+                          fontSize: 14.5,
+                          color: colors.textPrimary,
+                        }}
+                      >
+                        {t.category_name}
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        maxFontSizeMultiplier={1.3}
+                        style={{ color: colors.textSecondary, fontSize: 12.5 }}
+                      >
+                        {t.description || "Sin descripción"}
+                      </Text>
+                      <View
+                        style={{
+                          flexDirection: "row",
+                          alignItems: "center",
+                          gap: 8,
+                          marginTop: 6,
+                        }}
+                      >
+                        <Badge
+                          label={t.method || "—"}
+                          variant="neutral"
+                          size="sm"
+                        />
+                        {t.receipt_url && (
+                          <View
+                            style={{
+                              flexDirection: "row",
+                              alignItems: "center",
+                              gap: 4,
+                            }}
+                          >
+                            <Icon
+                              name="doc.text"
+                              size={11}
+                              color={colors.textTertiary}
+                            />
+                            <Text
+                              maxFontSizeMultiplier={1.2}
+                              style={{
+                                color: colors.textTertiary,
+                                fontSize: 11,
+                              }}
+                            >
+                              Comprobante
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+                    </View>
+                    <View
+                      style={[
+                        styles.montoPill,
+                        {
+                          backgroundColor: esIngreso
+                            ? colors.successLight
+                            : colors.errorLight,
+                        },
+                      ]}
+                    >
+                      <Text
+                        maxFontSizeMultiplier={1.2}
+                        style={{
+                          fontWeight: "800",
+                          fontSize: 13.5,
+                          fontVariant: ["tabular-nums"],
+                          color: esIngreso ? colors.success : colors.error,
+                        }}
+                      >
+                        {esIngreso ? "+" : "–"}
+                        {formatearMonto(t.amount)}
+                      </Text>
+                    </View>
+                  </Animated.View>
+                );
+              })}
+            </View>
           ))
         )}
         {hasMore && transactions.length > 0 && !loading && (
@@ -531,6 +595,40 @@ const styles = StyleSheet.create({
     padding: 16,
     boxShadow: "0 2px 8px rgba(0,0,0,0.06)",
   }),
+  totalPendiente: (colors) => ({
+    fontSize: 12.5,
+    fontWeight: "600",
+    color: colors.textSecondary,
+  }),
+  pendingAvatar: (colors) => ({
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
+  }),
+  dateChip: (colors) => ({
+    alignSelf: "flex-start",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: colors.surfaceVariant,
+    borderRadius: 999,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    marginTop: 4,
+  }),
+  dateChipText: (colors) => ({
+    fontSize: 11.5,
+    fontWeight: "700",
+    color: colors.textSecondary,
+  }),
+  montoPill: {
+    paddingVertical: 5,
+    paddingHorizontal: 10,
+    borderRadius: 999,
+  },
   rowCard: (colors) => ({
     backgroundColor: colors.surface,
     borderRadius: 16,
