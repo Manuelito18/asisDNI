@@ -11,7 +11,7 @@ export function Estadisticas({ data }) {
     { label: "P", value: data[0], color: colors.success },
     { label: "T", value: data[1], color: colors.warning },
     { label: "F", value: data[2], color: colors.error },
-    { label: "J", value: data[4], color: "#2563EB" },
+    { label: "J", value: data[4], color: colors.primary },
   ];
 
   return (
