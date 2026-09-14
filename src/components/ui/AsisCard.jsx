@@ -61,16 +61,33 @@ export const AsisCard = memo(function AsisCard({
   const { colors, spacing, elevation, isDark } = useTheme();
   const photoUrl = usePhotoUrl(alumno.photo_url);
 
+  // Paletas 100% basadas en tokens: en modo oscuro los sólidos claros
+  // (ausente) y el cian de marca (justificado) resaltan sobre la tarjeta.
   const paletteFor = (cfg) => {
-    if (cfg.key === "ausente") return NEUTRAL;
-    if (cfg.key === "justificado") return INFO;
+    if (cfg.key === "ausente")
+      return {
+        selectedBg: colors.textSecondary,
+        selectedText: colors.onPrimary,
+        softBg: colors.surfaceVariant,
+        softText: colors.textSecondary,
+      };
+    if (cfg.key === "justificado")
+      return {
+        selectedBg: colors.primary,
+        selectedText: colors.onPrimary,
+        softBg: colors.primaryLight,
+        softText: colors.primaryDark,
+      };
     return {
       selectedBg: colors[cfg.bgKey],
-      selectedText: "#FFFFFF",
+      selectedText: colors.onPrimary,
       softBg: colors[cfg.softKey],
       softText: colors[cfg.bgKey],
     };
   };
+
+  const seleccionCfg = STATUS_CONFIG.find((c) => c.key === seleccion);
+  const seleccionPaleta = seleccionCfg ? paletteFor(seleccionCfg) : null;
 
   return (
     <Animated.View
@@ -101,6 +118,39 @@ export const AsisCard = memo(function AsisCard({
         >
           {alumno.full_name}
         </Text>
+        {seleccionCfg && seleccionPaleta && (
+          <Animated.View
+            key={seleccionCfg.key}
+            entering={ZoomIn.springify().damping(15)}
+            accessible={false}
+          >
+            <View
+              style={[
+                styles.pill,
+                {
+                  backgroundColor: seleccionPaleta.softBg,
+                  borderColor: seleccionPaleta.softText,
+                },
+              ]}
+            >
+              <Icon
+                name={seleccionCfg.icon}
+                size={11}
+                color={seleccionPaleta.softText}
+              />
+              <Text
+                maxFontSizeMultiplier={1.2}
+                style={{
+                  fontSize: 11,
+                  fontWeight: "700",
+                  color: seleccionPaleta.softText,
+                }}
+              >
+                {seleccionCfg.label}
+              </Text>
+            </View>
+          </Animated.View>
+        )}
       </View>
 
       <View style={styles.grid}>
@@ -126,24 +176,19 @@ export const AsisCard = memo(function AsisCard({
                 paddingVertical: 11,
                 borderRadius: 13,
                 borderCurve: "continuous",
-                borderWidth: 1.5,
+                borderWidth: isSelected ? 2 : 1.5,
+                borderStyle: isSelected ? "solid" : "dashed",
                 backgroundColor: isSelected ? p.selectedBg : p.softBg,
-                borderColor: isSelected ? p.selectedBg : "transparent",
+                borderColor: isSelected ? p.selectedBg : p.softText,
                 boxShadow:
                   isSelected && !isDark ? elevation.level1 : elevation.level0,
               }}
             >
-              {isSelected ? (
-                <Animated.View entering={ZoomIn.springify().damping(15)}>
-                  <Icon
-                    name={isSelected ? "checkmark.circle.fill" : cfg.icon}
-                    size={16}
-                    color={p.selectedText}
-                  />
-                </Animated.View>
-              ) : (
-                <Icon name={cfg.icon} size={16} color={p.softText} />
-              )}
+              <Icon
+                name={cfg.icon}
+                size={16}
+                color={isSelected ? p.selectedText : p.softText}
+              />
               <Text
                 maxFontSizeMultiplier={1.2}
                 style={{
@@ -177,5 +222,14 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginTop: 14,
     rowGap: 8,
+  },
+  pill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingVertical: 4,
+    paddingHorizontal: 9,
   },
 });
