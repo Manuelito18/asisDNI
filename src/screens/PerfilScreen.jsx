@@ -29,6 +29,8 @@ import { calcularEdad } from "../utils/fechas";
 import { Avatar } from "../components/ui/Avatar";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
+import { HeroGradient } from "../components/ui/HeroGradient";
+import { SectionTitle } from "../components/ui/SectionTitle";
 import { Icon } from "../components/ui/Icon";
 import { SkeletonCard } from "../components/ui/Skeleton";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -339,53 +341,74 @@ export function PerfilScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView showsVerticalScrollIndicator={false}>
-        {/* Sección superior con foto y nombre */}
-        <View style={styles.header(colors)}>
-          <Avatar
-            uri={photoUrl}
-            name={member.full_name}
-            size={118}
-            gender={member.gender}
-          />
+        {/* Hero del alumno con degradado de marca */}
+        <Animated.View
+          entering={FadeInDown.duration(320)}
+          style={{
+            paddingHorizontal: spacing.screen,
+            paddingTop: spacing.lg,
+          }}
+        >
+          <HeroGradient style={{ alignItems: "center", paddingVertical: 28 }}>
+            <View style={styles.avatarHalo}>
+              <Avatar
+                uri={photoUrl}
+                name={member.full_name}
+                size={110}
+                gender={member.gender}
+              />
+            </View>
 
-          <Text
-            maxFontSizeMultiplier={1.3}
-            style={{
-              fontSize: 23,
-              fontWeight: "800",
-              color: colors.textPrimary,
-              marginTop: spacing.lg,
-              textAlign: "center",
-              paddingHorizontal: spacing.xxl,
-              letterSpacing: -0.3,
-            }}
-          >
-            {member.full_name || "Cargando..."}
-          </Text>
-          <Text
-            maxFontSizeMultiplier={1.3}
-            style={{ color: colors.textSecondary, fontSize: 16, marginTop: 2 }}
-          >
-            {member.class_name}
-          </Text>
-          {!loading ? (
-            <Badge
-              label={`ESTADO: ${member.is_active ? "ACTIVO" : "INACTIVO"}`}
-              variant={member.is_active ? "success" : "error"}
-              animated
-              style={{ marginTop: spacing.md }}
-            />
-          ) : null}
+            <Text
+              maxFontSizeMultiplier={1.3}
+              style={{
+                fontSize: 23,
+                fontWeight: "800",
+                color: "#FFFFFF",
+                marginTop: spacing.lg,
+                textAlign: "center",
+                paddingHorizontal: spacing.lg,
+                letterSpacing: -0.3,
+              }}
+            >
+              {member.full_name || "Cargando..."}
+            </Text>
+            <Text
+              maxFontSizeMultiplier={1.3}
+              style={{
+                color: "rgba(255,255,255,0.85)",
+                fontSize: 15,
+                marginTop: 2,
+              }}
+            >
+              {member.class_name}
+            </Text>
+            {!loading ? (
+              <Badge
+                label={member.is_active ? "Activo" : "Inactivo"}
+                variant={member.is_active ? "success" : "error"}
+                animated
+                style={{ marginTop: spacing.md }}
+              />
+            ) : null}
 
-          <Button
-            label="EDITAR ALUMNO"
-            leftIcon="pencil"
-            variant="secondary"
-            size="sm"
-            onPress={editarAlumno}
-            style={{ marginTop: spacing.lg }}
-          />
-        </View>
+            <Pressable
+              onPress={editarAlumno}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Editar alumno"
+              style={({ pressed }) => [
+                styles.editPill,
+                { opacity: pressed ? 0.75 : 1 },
+              ]}
+            >
+              <Icon name="pencil" size={14} color="#FFFFFF" />
+              <Text maxFontSizeMultiplier={1.2} style={styles.editPillText}>
+                EDITAR ALUMNO
+              </Text>
+            </Pressable>
+          </HeroGradient>
+        </Animated.View>
 
         {/* Botones de contacto */}
         <View
@@ -413,8 +436,8 @@ export function PerfilScreen() {
               key: "email",
               icon: "envelope",
               label: "Email",
-              bg: "#EDE9FE",
-              fg: "#6D28D9",
+              bg: colors.primaryLight,
+              fg: colors.primaryDark,
             },
           ].map((c) => (
             <Pressable
@@ -456,20 +479,25 @@ export function PerfilScreen() {
               marginBottom: spacing.lg,
             }}
           >
-            <Text maxFontSizeMultiplier={1.3} style={styles.cardTitle(colors)}>
-              Datos Personales
-            </Text>
-            <Pressable onPress={editarAlumno} hitSlop={8}>
-              <Text
-                style={{
-                  color: colors.primary,
-                  fontWeight: "600",
-                  fontSize: 14,
-                }}
-              >
-                Editar
-              </Text>
-            </Pressable>
+            <SectionTitle
+              icon="person.fill"
+              style={{ flex: 1 }}
+              right={
+                <Pressable onPress={editarAlumno} hitSlop={8}>
+                  <Text
+                    style={{
+                      color: colors.primary,
+                      fontWeight: "600",
+                      fontSize: 14,
+                    }}
+                  >
+                    Editar
+                  </Text>
+                </Pressable>
+              }
+            >
+              Datos personales
+            </SectionTitle>
           </View>
 
           {[
@@ -524,12 +552,9 @@ export function PerfilScreen() {
           entering={FadeInDown.duration(300).delay(80)}
           style={[styles.card(colors), styles.cardMargin(spacing)]}
         >
-          <Text
-            maxFontSizeMultiplier={1.3}
-            style={[styles.cardTitle(colors), { marginBottom: spacing.lg }]}
-          >
+          <SectionTitle icon="book.fill" style={{ marginBottom: spacing.lg }}>
             Matrícula
-          </Text>
+          </SectionTitle>
           {(member.enrollments || []).length === 0 ? (
             <EmptyState
               icon="book.fill"
@@ -651,14 +676,13 @@ export function PerfilScreen() {
             { marginBottom: puedeEliminarAlumno ? spacing.xl : 40 },
           ]}
         >
-          <Text maxFontSizeMultiplier={1.3} style={styles.cardTitle(colors)}>
-            Apoderados
-          </Text>
+          <SectionTitle icon="person.2.fill">Apoderados</SectionTitle>
           <Text
             maxFontSizeMultiplier={1.3}
             style={{
               color: colors.textTertiary,
               fontSize: 12,
+              marginTop: spacing.sm,
               marginBottom: spacing.lg,
             }}
           >
@@ -692,7 +716,8 @@ export function PerfilScreen() {
                     justifyContent: "space-between",
                   }}
                 >
-                  <View style={{ flex: 1, marginRight: 8 }}>
+                  <Avatar uri={null} name={a.full_name} size={38} />
+                  <View style={{ flex: 1, marginHorizontal: 10 }}>
                     <Text
                       maxFontSizeMultiplier={1.3}
                       numberOfLines={1}
@@ -719,28 +744,31 @@ export function PerfilScreen() {
                   {a.is_primary ? (
                     <Badge label="Principal" variant="info" size="sm" />
                   ) : (
-                    <Pressable onPress={() => marcarPrincipal(a)} hitSlop={6}>
-                      <Text
-                        style={{
-                          color: colors.primary,
-                          fontWeight: "700",
-                          fontSize: 11,
-                          textTransform: "uppercase",
-                        }}
-                      >
-                        Hacer principal
-                      </Text>
-                    </Pressable>
+                    <Button
+                      label="PRINCIPAL"
+                      onPress={() => marcarPrincipal(a)}
+                      variant="ghost"
+                      size="sm"
+                    />
                   )}
                 </View>
-                <View style={{ flexDirection: "row", gap: 16, marginTop: 10 }}>
-                  <Pressable onPress={() => setParentescoDe(a)} hitSlop={6}>
+                <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
+                  <Pressable
+                    onPress={() => {
+                      triggerHaptic(HAPTIC.light);
+                      setParentescoDe(a);
+                    }}
+                    hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Cambiar parentesco de ${a.full_name}`}
+                    style={({ pressed }) => [
+                      styles.miniChip(colors),
+                      { opacity: pressed ? 0.7 : 1 },
+                    ]}
+                  >
                     <Text
-                      style={{
-                        color: colors.textSecondary,
-                        fontSize: 12,
-                        textDecorationLine: "underline",
-                      }}
+                      maxFontSizeMultiplier={1.2}
+                      style={styles.miniChipText(colors)}
                     >
                       Cambiar parentesco
                     </Text>
@@ -751,14 +779,16 @@ export function PerfilScreen() {
                       setDisolverA(a);
                     }}
                     hitSlop={6}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Disolver vínculo con ${a.full_name}`}
+                    style={({ pressed }) => [
+                      styles.miniChipDanger(colors),
+                      { opacity: pressed ? 0.7 : 1 },
+                    ]}
                   >
                     <Text
-                      style={{
-                        color: colors.error,
-                        fontSize: 12,
-                        textDecorationLine: "underline",
-                        fontWeight: "600",
-                      }}
+                      maxFontSizeMultiplier={1.2}
+                      style={styles.miniChipDangerText(colors)}
                     >
                       Disolver vínculo
                     </Text>
@@ -809,9 +839,7 @@ export function PerfilScreen() {
               { marginBottom: 40 },
             ]}
           >
-            <Text maxFontSizeMultiplier={1.3} style={styles.cardTitle(colors)}>
-              Eliminar alumno
-            </Text>
+            <SectionTitle icon="trash">Eliminar alumno</SectionTitle>
             <Text
               maxFontSizeMultiplier={1.3}
               style={{
@@ -1001,13 +1029,49 @@ export function PerfilScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: (colors) => ({
-    backgroundColor: colors.surface,
+  avatarHalo: {
+    borderWidth: 3.5,
+    borderColor: "#FFFFFF",
+    borderRadius: 999,
+    padding: 3.5,
+  },
+  editPill: {
+    flexDirection: "row",
     alignItems: "center",
-    paddingTop: 32,
-    paddingBottom: 24,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
+    gap: 6,
+    backgroundColor: "rgba(255,255,255,0.22)",
+    borderRadius: 999,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    marginTop: 16,
+  },
+  editPillText: {
+    color: "#FFFFFF",
+    fontSize: 12.5,
+    fontWeight: "700",
+    letterSpacing: 0.8,
+  },
+  miniChip: (colors) => ({
+    backgroundColor: colors.surfaceVariant,
+    borderRadius: 999,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  }),
+  miniChipText: (colors) => ({
+    color: colors.textSecondary,
+    fontSize: 12,
+    fontWeight: "600",
+  }),
+  miniChipDanger: (colors) => ({
+    backgroundColor: colors.errorLight,
+    borderRadius: 999,
+    paddingVertical: 6,
+    paddingHorizontal: 12,
+  }),
+  miniChipDangerText: (colors) => ({
+    color: colors.error,
+    fontSize: 12,
+    fontWeight: "700",
   }),
   contactRow: (colors) => ({
     flexDirection: "row",
@@ -1030,12 +1094,6 @@ const styles = StyleSheet.create({
   cardMargin: (spacing) => ({
     marginHorizontal: spacing.screen,
     marginTop: spacing.xl,
-  }),
-  cardTitle: (colors) => ({
-    fontSize: 18,
-    fontWeight: "800",
-    color: colors.textPrimary,
-    flex: 1,
   }),
   dataRow: { paddingVertical: 7 },
   enrollmentRow: { paddingVertical: 12 },

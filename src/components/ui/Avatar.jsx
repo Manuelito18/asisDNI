@@ -24,6 +24,8 @@ export function Avatar({
   name,
   size = 48,
   status = null,
+  statusColor = null,
+  statusLabel = null,
   gender,
   onPress,
   disabled = false,
@@ -89,11 +91,28 @@ export function Avatar({
             width: statusSize,
             height: statusSize,
             borderRadius: statusSize / 2,
-            backgroundColor: STATUS_COLORS[status],
+            backgroundColor: statusColor || STATUS_COLORS[status],
             borderWidth: 2.5,
             borderColor: colors.surface,
           }}
-          accessibilityLabel={status === "online" ? "En línea" : "Desconectado"}
+          accessibilityLabel={
+            statusLabel || (status === "online" ? "En línea" : "Desconectado")
+          }
+        />
+      ) : statusColor ? (
+        <View
+          style={{
+            position: "absolute",
+            bottom: 0,
+            right: 0,
+            width: statusSize,
+            height: statusSize,
+            borderRadius: statusSize / 2,
+            backgroundColor: statusColor,
+            borderWidth: 2.5,
+            borderColor: colors.surface,
+          }}
+          accessibilityLabel={statusLabel}
         />
       ) : null}
     </View>

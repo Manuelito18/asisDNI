@@ -36,8 +36,7 @@ export function FindMiembros({ onSearch }) {
         color={focused ? colors.primary : colors.textTertiary}
       />
       <TextInput
-        className="flex-1"
-        style={{ fontSize: 15, color: colors.textPrimary }}
+        style={{ flex: 1, fontSize: 15, color: colors.textPrimary }}
         onChangeText={setText}
         value={text}
         placeholder="Buscar miembros..."

@@ -9,6 +9,7 @@ import { obtenerFecha } from "../lib/obtenerFechas";
 import { useTheme } from "../theme/ThemeProvider";
 import { Icon } from "../components/ui/Icon";
 import { Badge } from "../components/ui/Badge";
+import { SectionTitle } from "../components/ui/SectionTitle";
 import { EmptyState } from "../components/ui/EmptyState";
 import { SkeletonCard } from "../components/ui/Skeleton";
 import { useStaggeredEntrance } from "../hooks/animations";
@@ -141,30 +142,18 @@ export function ClasesScreen() {
               <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
             }
             ListHeaderComponent={
-              <View
-                style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: spacing.md,
-                }}
+              <SectionTitle
+                style={{ marginBottom: spacing.md }}
+                right={
+                  <Badge
+                    label={`${classes.length} ${classes.length === 1 ? "Activa" : "Activas"}`}
+                    variant="info"
+                    size="sm"
+                  />
+                }
               >
-                <Text
-                  maxFontSizeMultiplier={1.3}
-                  style={{
-                    fontSize: 20,
-                    fontWeight: "700",
-                    color: colors.textPrimary,
-                  }}
-                >
-                  Clases Activas
-                </Text>
-                <Badge
-                  label={`${classes.length} ${classes.length === 1 ? "Activa" : "Activas"}`}
-                  variant="info"
-                  size="sm"
-                />
-              </View>
+                Clases activas
+              </SectionTitle>
             }
           />
         </View>

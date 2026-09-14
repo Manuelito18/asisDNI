@@ -7,7 +7,7 @@ import { useTheme } from "../../theme/ThemeProvider";
 
 export function CardClase({ clase, yaTomo }) {
   const router = useRouter();
-  const { colors } = useTheme();
+  const { colors, elevation } = useTheme();
 
   return (
     <Link href={{ pathname: "/asis", params: { claseId: clase.id } }} asChild>
@@ -30,7 +30,7 @@ export function CardClase({ clase, yaTomo }) {
               backgroundColor: colors.surface,
               borderWidth: 1,
               borderColor: colors.border,
-              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              boxShadow: elevation.level1,
             }}
           >
             <View
@@ -75,7 +75,11 @@ export function CardClase({ clase, yaTomo }) {
                 animated={!yaTomo}
                 style={{ marginBottom: 6 }}
               />
-              <Icon name="chevron.right" size={20} color="#9ca3af" />
+              <Icon
+                name="chevron.right"
+                size={20}
+                color={colors.textTertiary}
+              />
             </View>
           </View>
         </PressableItem>

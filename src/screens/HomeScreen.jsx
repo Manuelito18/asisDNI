@@ -1,7 +1,7 @@
 import { Text, View, Pressable, StyleSheet, ScrollView } from "react-native";
 import logger from "../utils/logger";
-import { LinearGradient } from "expo-linear-gradient";
-import { Link, useFocusEffect } from "expo-router";
+import { HeroGradient } from "../components/ui/HeroGradient";
+import { Link, useFocusEffect, useRouter } from "expo-router";
 import Animated, { FadeInDown } from "../lib/motion";
 import { useState, useCallback, memo } from "react";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,12 +11,15 @@ import {
   getMonthlyFinance,
   getAttendanceSummary,
 } from "../../services/api/subaseQuerrys/offeringsQueries";
+import { useAuth } from "../auth/AuthContext";
 import { useTheme } from "../theme/ThemeProvider";
 import { Icon } from "../components/ui/Icon";
 import { AnimatedNumber } from "../components/ui/AnimatedNumber";
+import { Button } from "../components/ui/Button";
 import { Skeleton } from "../components/ui/Skeleton";
 import { useStaggeredEntrance, useScrollParallax } from "../hooks/animations";
 import { useCachedQuery } from "../hooks/useCachedQuery";
+import { obtenerFecha } from "../lib/obtenerFechas";
 
 const HeroCard = memo(function HeroCard({ members, loading }) {
   const entrance = useStaggeredEntrance(0);
@@ -29,19 +32,12 @@ const HeroCard = memo(function HeroCard({ members, loading }) {
           accessibilityLabel="Ver miembros activos"
         >
           {({ pressed }) => (
-            <LinearGradient
-              colors={["#5db3d2", "#126E8F"]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
+            <HeroGradient
               style={{
-                borderRadius: 22,
-                borderCurve: "continuous",
-                padding: 20,
                 flexDirection: "row",
                 justifyContent: "space-between",
                 alignItems: "center",
                 transform: [{ scale: pressed ? 0.98 : 1 }],
-                boxShadow: "0 10px 24px rgba(18,110,143,0.35)",
               }}
             >
               <View style={{ gap: 2 }}>
@@ -82,7 +78,7 @@ const HeroCard = memo(function HeroCard({ members, loading }) {
               >
                 <Icon name="person.2.fill" size={36} color="#FFFFFF" />
               </View>
-            </LinearGradient>
+            </HeroGradient>
           )}
         </Pressable>
       </Link>
@@ -98,13 +94,22 @@ const StatCard = memo(function StatCard({
   prefix,
   loading,
   index,
+  tint = "primary",
 }) {
   const { colors, spacing } = useTheme();
   const entrance = useStaggeredEntrance(index);
 
   return (
     <Animated.View entering={entrance} style={{ flex: 1 }}>
-      <View style={[styles.statCard(colors), { padding: spacing.card }]}>
+      <View
+        style={[
+          styles.statCard(colors),
+          {
+            padding: spacing.card,
+            boxShadow: `0 6px 14px ${colors[tint]}44`,
+          },
+        ]}
+      >
         <View
           style={{
             alignSelf: "flex-start",
@@ -155,6 +160,8 @@ const StatCard = memo(function StatCard({
 
 export function HomeScreen() {
   const { colors } = useTheme();
+  const { profile } = useAuth();
+  const router = useRouter();
   const { onScroll, parallaxStyle } = useScrollParallax();
   const insets = useSafeAreaInsets();
 
@@ -162,6 +169,8 @@ export function HomeScreen() {
   const [members, setMembersCount] = useState(0);
   const [asistencia, setAsistencia] = useState(0);
   const [ingresosMes, setIngresosMes] = useState(0);
+
+  const primerNombre = profile?.full_name?.trim().split(/\s+/)[0] || "";
 
   const fetchHomeData = useCallback(async () => {
     const [count, finance, attendance] = await Promise.all([
@@ -229,7 +238,7 @@ export function HomeScreen() {
             letterSpacing: -0.5,
           }}
         >
-          Panel Principal
+          {`Hola${primerNombre ? `, ${primerNombre}` : ""} 👋`}
         </Text>
         <Text
           maxFontSizeMultiplier={1.3}
@@ -239,7 +248,7 @@ export function HomeScreen() {
             marginTop: 2,
           }}
         >
-          Resumen del Departamento DNI
+          {obtenerFecha()}
         </Text>
       </Animated.View>
 
@@ -253,6 +262,7 @@ export function HomeScreen() {
             value={asistencia}
             suffix="%"
             loading={loading}
+            tint="success"
           />
           <StatCard
             index={2}
@@ -261,8 +271,18 @@ export function HomeScreen() {
             value={ingresosMes}
             prefix="S/ "
             loading={loading}
+            tint="primary"
           />
         </View>
+        <Animated.View entering={FadeInDown.duration(320).delay(200)}>
+          <Button
+            label="TOMAR ASISTENCIA"
+            leftIcon="checkmark.circle.fill"
+            onPress={() => router.push("/clases")}
+            variant="secondary"
+            fullWidth
+          />
+        </Animated.View>
       </View>
     </ScrollView>
   );

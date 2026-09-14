@@ -1,5 +1,5 @@
 import { View, Text, StyleSheet } from "react-native";
-import { LinearGradient } from "expo-linear-gradient";
+import { HeroGradient } from "./HeroGradient";
 import { Icon } from "./Icon";
 import { AnimatedNumber } from "./AnimatedNumber";
 import { formatearMontoDecimal } from "../../utils/format";
@@ -44,15 +44,7 @@ export function BalanceHero({
   const hayPendiente = Number(saldoPorConfirmar) > 0;
 
   return (
-    <LinearGradient
-      colors={["#5db3d2", "#126E8F"]}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 1 }}
-      style={styles.hero}
-    >
-      <View style={styles.decorBig} pointerEvents="none" />
-      <View style={styles.decorSmall} pointerEvents="none" />
-
+    <HeroGradient>
       <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
           <Text maxFontSizeMultiplier={1.2} style={styles.kicker}>
@@ -94,36 +86,11 @@ export function BalanceHero({
           </Text>
         </View>
       )}
-    </LinearGradient>
+    </HeroGradient>
   );
 }
 
 const styles = StyleSheet.create({
-  hero: {
-    borderRadius: 24,
-    borderCurve: "continuous",
-    padding: 20,
-    overflow: "hidden",
-    boxShadow: "0 12px 28px rgba(18,110,143,0.35)",
-  },
-  decorBig: {
-    position: "absolute",
-    top: -56,
-    right: -44,
-    width: 150,
-    height: 150,
-    borderRadius: 75,
-    backgroundColor: "rgba(255,255,255,0.08)",
-  },
-  decorSmall: {
-    position: "absolute",
-    bottom: -34,
-    left: -22,
-    width: 92,
-    height: 92,
-    borderRadius: 46,
-    backgroundColor: "rgba(255,255,255,0.06)",
-  },
   headerRow: {
     flexDirection: "row",
     alignItems: "flex-start",

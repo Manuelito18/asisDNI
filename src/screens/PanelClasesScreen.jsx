@@ -17,6 +17,8 @@ import { useOffline } from "../offline/OfflineContext";
 import { useTheme } from "../theme/ThemeProvider";
 import { Icon } from "../components/ui/Icon";
 import { Button } from "../components/ui/Button";
+import { HeroGradient } from "../components/ui/HeroGradient";
+import { SectionTitle } from "../components/ui/SectionTitle";
 import { SkeletonCard } from "../components/ui/Skeleton";
 import { EmptyState } from "../components/ui/EmptyState";
 
@@ -163,11 +165,8 @@ export function PanelClasesScreen() {
               accessibilityLabel="Iniciar sesión de hoy"
             >
               {({ pressed }) => (
-                <View
-                  style={[
-                    styles.hero,
-                    { transform: [{ scale: pressed ? 0.98 : 1 }] },
-                  ]}
+                <HeroGradient
+                  style={{ transform: [{ scale: pressed ? 0.98 : 1 }] }}
                 >
                   <View
                     style={{
@@ -217,7 +216,7 @@ export function PanelClasesScreen() {
                   >
                     Toca para iniciar sesión de hoy
                   </Text>
-                </View>
+                </HeroGradient>
               )}
             </Pressable>
           </Link>
@@ -331,37 +330,28 @@ export function PanelClasesScreen() {
         >
           <View
             style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "flex-end",
               marginBottom: spacing.md,
               paddingHorizontal: 4,
             }}
           >
-            <Text
-              maxFontSizeMultiplier={1.3}
-              style={{
-                fontSize: 13,
-                fontWeight: "800",
-                letterSpacing: 1,
-                textTransform: "uppercase",
-                color: colors.textTertiary,
-              }}
+            <SectionTitle
+              right={
+                <Link href="/clases">
+                  <Text
+                    maxFontSizeMultiplier={1.2}
+                    style={{
+                      color: colors.primary,
+                      fontWeight: "700",
+                      fontSize: 12,
+                    }}
+                  >
+                    VER TODAS
+                  </Text>
+                </Link>
+              }
             >
               Mis clases activas
-            </Text>
-            <Link href="/clases">
-              <Text
-                maxFontSizeMultiplier={1.2}
-                style={{
-                  color: colors.primary,
-                  fontWeight: "700",
-                  fontSize: 12,
-                }}
-              >
-                VER TODAS
-              </Text>
-            </Link>
+            </SectionTitle>
           </View>
 
           {loading ? (
@@ -428,18 +418,9 @@ export function PanelClasesScreen() {
           entering={FadeInDown.duration(300).delay(360)}
           style={[styles.domingosCard(colors), { marginTop: spacing.xxxl }]}
         >
-          <Text
-            maxFontSizeMultiplier={1.3}
-            style={{
-              color: colors.textPrimary,
-              fontWeight: "800",
-              marginBottom: spacing.lg,
-              fontSize: 13,
-              letterSpacing: 1,
-            }}
-          >
-            PRÓXIMOS DOMINGOS
-          </Text>
+          <SectionTitle style={{ marginBottom: spacing.lg }}>
+            Próximos domingos
+          </SectionTitle>
           <View
             style={{ flexDirection: "row", justifyContent: "space-between" }}
           >
@@ -458,7 +439,7 @@ export function PanelClasesScreen() {
                     fontWeight: "700",
                     fontVariant: ["tabular-nums"],
                     color: d.esHoy
-                      ? "#FFFFFF"
+                      ? colors.onPrimary
                       : d.esProximo
                         ? colors.primaryDark
                         : colors.textSecondary,
@@ -472,10 +453,11 @@ export function PanelClasesScreen() {
                   style={{
                     fontSize: 10,
                     color: d.esHoy
-                      ? "rgba(255,255,255,0.85)"
+                      ? colors.onPrimary
                       : d.esProximo
                         ? colors.primaryDark
                         : colors.textTertiary,
+                    opacity: d.esHoy ? 0.85 : 1,
                   }}
                 >
                   {d.mes}
@@ -500,13 +482,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: 16,
   }),
-  hero: {
-    backgroundColor: "#1690BC",
-    borderRadius: 24,
-    borderCurve: "continuous",
-    padding: 24,
-    boxShadow: "0 12px 26px rgba(22,144,188,0.35)",
-  },
   quickCard: (colors) => ({
     backgroundColor: colors.surface,
     padding: 16,

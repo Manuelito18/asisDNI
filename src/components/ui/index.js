@@ -12,3 +12,5 @@ export { SegmentedControl } from "./SegmentedControl";
 export { ToastProvider, useToast } from "./Toast";
 export { BottomSheet } from "./BottomSheet";
 export { AnimatedNumber } from "./AnimatedNumber";
+export { HeroGradient } from "./HeroGradient";
+export { SectionTitle } from "./SectionTitle";

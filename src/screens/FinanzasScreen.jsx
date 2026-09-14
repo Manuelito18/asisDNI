@@ -12,6 +12,7 @@ import { useRouter, useFocusEffect } from "expo-router";
 import { BalanceHero } from "../components/ui/BalanceHero";
 import { TendenciaCard } from "../components/ui/TendenciaCard";
 import { ResumenMensual } from "../components/ui/ResumenMensual";
+import { SectionTitle } from "../components/ui/SectionTitle";
 import { Button } from "../components/ui/Button";
 import { Badge } from "../components/ui/Badge";
 import { EmptyState } from "../components/ui/EmptyState";
@@ -86,7 +87,7 @@ async function fetchPrimerasTransacciones() {
 export function FinanzasScreen() {
   const router = useRouter();
   const toast = useToast();
-  const { colors, spacing, typography } = useTheme();
+  const { colors, spacing } = useTheme();
   const { profile } = useAuth();
   const canWrite = ["admin", "tesorero"].includes(profile?.role);
   const esTesorero = canWrite;
@@ -274,25 +275,20 @@ export function FinanzasScreen() {
           entering={FadeInDown.duration(320).delay(140)}
           style={{ gap: spacing.md }}
         >
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "space-between",
-            }}
+          <SectionTitle
+            right={
+              pendingOfferings.length > 0 ? (
+                <Badge
+                  label={`${pendingOfferings.length}`}
+                  variant="warning"
+                  size="sm"
+                  dot
+                />
+              ) : null
+            }
           >
-            <Text style={[styles.sectionTitle(colors), typography.caption]}>
-              Ofrendas por validar
-            </Text>
-            {pendingOfferings.length > 0 && (
-              <Badge
-                label={`${pendingOfferings.length}`}
-                variant="warning"
-                size="sm"
-                dot
-              />
-            )}
-          </View>
+            Ofrendas por validar
+          </SectionTitle>
 
           {pendingOfferings.length === 0 ? (
             <EmptyState
@@ -401,9 +397,7 @@ export function FinanzasScreen() {
         entering={FadeInDown.duration(320).delay(200)}
         style={{ gap: spacing.md }}
       >
-        <Text style={[styles.sectionTitle(colors), typography.caption]}>
-          Resumen mensual
-        </Text>
+        <SectionTitle>Resumen mensual</SectionTitle>
         {meses.length === 0 ? (
           <EmptyState
             icon="chart.bar.fill"
@@ -420,9 +414,7 @@ export function FinanzasScreen() {
         entering={FadeInDown.duration(320).delay(260)}
         style={{ gap: spacing.md }}
       >
-        <Text style={[styles.sectionTitle(colors), typography.caption]}>
-          Movimientos recientes
-        </Text>
+        <SectionTitle>Movimientos recientes</SectionTitle>
 
         {transactions.length === 0 ? (
           <EmptyState
@@ -579,13 +571,6 @@ export function FinanzasScreen() {
 }
 
 const styles = StyleSheet.create({
-  sectionTitle: (colors) => ({
-    fontSize: 13,
-    fontWeight: "700",
-    letterSpacing: 1,
-    textTransform: "uppercase",
-    color: colors.textTertiary,
-  }),
   pendingCard: (colors) => ({
     backgroundColor: colors.warningLight,
     borderRadius: 18,

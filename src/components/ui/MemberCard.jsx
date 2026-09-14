@@ -32,6 +32,13 @@ export function MemberCard({ member }) {
       ? colorsForGender(member.gender, colors).ring
       : colors.surface;
 
+  const estadoColor =
+    member.enrollment_status === "retirado"
+      ? colors.error
+      : member.enrollment_status === "graduado"
+        ? colors.primaryDark
+        : colors.success;
+
   return (
     <Link href={`/${member.id}`} asChild>
       <Link.Trigger>
@@ -68,6 +75,14 @@ export function MemberCard({ member }) {
                 name={member.full_name}
                 size={50}
                 gender={member.gender}
+                statusColor={estadoColor}
+                statusLabel={
+                  member.enrollment_status === "retirado"
+                    ? "Retirado"
+                    : member.enrollment_status === "graduado"
+                      ? "Graduado"
+                      : "Activo"
+                }
               />
               <View style={{ flex: 1 }}>
                 <Text
@@ -82,7 +97,14 @@ export function MemberCard({ member }) {
                 >
                   {member.full_name || "Sin nombre"}
                 </Text>
-                <View className="flex-row items-center gap-2 mt-1">
+                <View
+                  style={{
+                    flexDirection: "row",
+                    alignItems: "center",
+                    gap: 8,
+                    marginTop: 5,
+                  }}
+                >
                   <Badge
                     label={
                       member.enrollment_status === "retirado"
@@ -103,7 +125,11 @@ export function MemberCard({ member }) {
                   {edad !== null && (
                     <Text
                       maxFontSizeMultiplier={1.3}
-                      style={{ fontSize: 13, color: colors.textSecondary }}
+                      style={{
+                        fontSize: 13,
+                        color: colors.textSecondary,
+                        fontVariant: ["tabular-nums"],
+                      }}
                     >
                       {edad} años
                     </Text>
