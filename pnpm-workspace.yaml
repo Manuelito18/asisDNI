@@ -1,14 +1,14 @@
 allowBuilds:
   unrs-resolver: false
 # Versiones fijadas para los transitivos cuyos peers/rangos quedan desalineados
-# tras el upgrade a SDK 57 (reanimated/worklets/react-dom según
-# expo/bundledNativeModules.json; metro-config según RN 0.86.3; uuid y xmldom
+# tras el upgrade a SDK 58 (reanimated/worklets/react-dom según
+# expo/bundledNativeModules.json; metro-config según RN 0.88.2; uuid y xmldom
 # porque sus series antiguas están deprecadas en npm).
 overrides:
-  '@react-native/metro-config': 0.86.3
-  react-dom: 19.2.3
-  react-native-reanimated: 4.5.1
-  react-native-worklets: 0.10.1
+  '@react-native/metro-config': 0.88.2
+  react-dom: 19.3.0
+  react-native-reanimated: 4.7.1
+  react-native-worklets: 0.13.3
   uuid: 11.1.1
   '@xmldom/xmldom': ^0.9.12
 minimumReleaseAgeExclude:
